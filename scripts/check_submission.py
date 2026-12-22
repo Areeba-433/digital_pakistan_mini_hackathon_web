@@ -4,6 +4,7 @@ Usage: python3 check_submission.py <repo folder> <file with changed paths, NUL s
 """
 import os
 import re
+import subprocess
 import sys
 from pathlib import Path
 
@@ -18,6 +19,13 @@ def slug(name):
     """The Coders -> the-coders"""
     name = re.sub(r"['\u2019]", "", name.lower())
     return re.sub(r"[^a-z0-9]+", "-", name).strip("-")
+
+
+def nested_git(root, name):
+    """Folders that have their own Git inside. Git saves only a pointer to them, not their files."""
+    out = subprocess.run(["git", "-C", str(root), "ls-files", "-s", "-z", "--", f"submissions/{name}"],
+                         check=True, capture_output=True).stdout.decode("utf-8", "replace")
+    return [line.split("\t", 1)[1] for line in out.split("\0") if line.startswith("160000 ")]
 
 
 def check(root, changed):
@@ -56,8 +64,16 @@ def check(root, changed):
     if size > MAX_MB * 1024 * 1024:
         errors.append(f"Your folder is {size // 1048576} MB. Keep it under {MAX_MB} MB.")
 
+    nested = nested_git(root, name)
+    for path in nested:
+        errors.append(f"The folder `{path}` has its own Git inside, so your code was not uploaded. "
+                      f"Delete the hidden `.git` folder inside `{path}`. Then, in the main folder of the repo, run "
+                      f"`git rm --cached \"{path}\"` and `git add \"{path}\"`, commit and push.")
+
     app = folder / "app"
-    if not app.is_dir() or not any(p.name != "PUT-YOUR-CODE-HERE.txt" for p in app.iterdir()):
+    if f"submissions/{name}/app" in nested:
+        pass  # already reported above
+    elif not app.is_dir() or not any(p.name != "PUT-YOUR-CODE-HERE.txt" for p in app.iterdir()):
         errors.append("The `app` folder is empty. Put your code there.")
 
     readme = folder / "README.md"
@@ -108,7 +124,7 @@ def check(root, changed):
     if not isinstance(features, list) or not features or any(not f or "WRITE HERE" in str(f) for f in features):
         errors.append("Fill in the `features` list. Delete any line you do not need.")
     elif len(features) < 4:
-        warnings.append("You listed fewer than 4 features. Judges count a short list as 4, so you may lose points.")
+        warnings.append("You listed fewer than 4 features. That is okay, but 4 to 7 is best. Only list features that work.")
     return errors, warnings
 
 

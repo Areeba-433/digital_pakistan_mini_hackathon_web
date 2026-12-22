@@ -54,7 +54,7 @@ A check runs on your PR. Green means your files are in order. Red means somethin
 - [ ] If I have a live link, it opens on a phone, in a private window
 - [ ] `submission.yml` lists only features that work
 - [ ] `README.md` is filled in
-- [ ] No passwords, API keys, phone numbers or CNIC numbers in my files
+- [ ] No real passwords, API keys, phone numbers or CNIC numbers in my files. A demo login for judges is allowed
 
 At 11:00 AM we save the last version in your PR and close the PR. We judge that version. A closed PR is normal. It does not mean you are rejected. Please do not change your live site after that.
 
@@ -64,6 +64,7 @@ At 11:00 AM we save the last version in your PR and close the PR. We judge that 
 | --- | --- |
 | The check says I changed files outside my folder | Undo those changes. Only touch your own folder |
 | The check says `node_modules` is included | Delete it from Git: `git rm -r --cached <path to node_modules>`, then commit and push |
+| The check says a folder has its own Git inside | Your code was not uploaded. Delete the hidden `.git` folder inside that folder (not the one in the main folder of the repo). Then run the commands that the check shows |
 | The check says my folder name is wrong | Start it with the same team name as in `submission.yml`, in small letters |
 | The check is waiting for approval | An organizer has to approve it. Tell the help desk |
 | My live site shows an error page | Check that the root directory is your `app` folder |
