@@ -61,15 +61,20 @@ The app opens in Urdu. Press **English** at the top to switch.
 
 **Good to know:** this is a prototype with no server. Data is saved in each browser, and links carry a product, order or reply to another phone. A shared link shows a drawing instead of the maker's own photo. An order link contains the buyer's contact and city, so it should go only to the maker. Owners register a business WhatsApp number. It is not shown in the shop; WhatsApp opens the shop's chat only after a buyer places an order on the same browser. We leave it out of shared product links, so there the buyer picks the chat the link came from. Sample shops have no number. The shop list shows the sample shops and the owners registered in the same browser. We do not deliver: the maker books a courier or rider herself, or agrees a safe public place, and the buyer sends the full address in their private chat. Accounts are also saved only in that browser. The next step is a shared online database with proper accounts.
 
-**Security, made for shared phones:**
-- Registration needs a strong password: at least 8 characters with a capital letter, a small letter, a number and a symbol. A list ticks off each rule.
+**Security, made for shared phones and shared links:**
+- Registration needs a strong password: at least 8 characters with a capital letter, a small letter, a number and a symbol. A list ticks off each rule, and very common passwords are refused.
 - Five wrong passwords lock that account for one minute, even after a reload.
 - After 5 minutes without use, the app logs out by itself. It also logs out when the tab closes.
 - Passwords are stored as PBKDF2 hashes with a random salt, never as plain text. The demo password is public.
-- Owners and buyers can change their password, and must enter the current one first.
-- The page runs only its own scripts (Content Security Policy).
+- Owners and buyers can change their password, and must enter the current one first. Changing the shop's WhatsApp number needs the password too.
+- The page runs only its own scripts (Content Security Policy), uses no outside libraries, and will not open inside another site's frame.
+- **Fake replies:** each order has a secret key, and the maker's reply is signed with it (HMAC). A forged, changed or old reply link cannot change the order.
+- **Fake links:** everything in a link is checked, limited and shown as plain text. Products opened from a link carry a warning to check the price.
+- **Photos:** only JPG, PNG and WebP are accepted. They are redrawn, which removes hidden location data.
+- **Order codes** are random and hard to guess.
+- `app/vercel.json` and `app/_headers` add security headers when the app is hosted on Vercel or Netlify.
 
-**Limits:** without a server, someone who can open the browser's developer tools can still read or change the saved data, including a shop's WhatsApp number. Please do not reuse a password from another account.
+**Limits:** no app is safe from every attack. Without a server, someone who can open the browser's developer tools can still read or change the saved data, including a shop's WhatsApp number. Please do not reuse a password from another account.
 
 **Built for slow internet:** the whole app is about 630 KB, including photos, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
 
