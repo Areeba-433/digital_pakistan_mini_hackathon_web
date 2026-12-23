@@ -1,0 +1,19 @@
+# Do not write people's names, phone numbers or emails here.
+
+team_name: The Architects
+problem: 5
+principle: Hard work, self-reliance and fair economic opportunity
+live_url:
+
+# Only list features that work. Aim for 4 to 7.
+features:
+  - "Offer check: shows her real hourly pay from a middleman's offer, with or without her own materials"
+  - "Fair price calculator: adds materials, other costs, labour hours and profit"
+  - "Counter-offer message: a polite Urdu reply she can edit, copy or open in WhatsApp"
+  - "Shop and product page: photo and price breakdown, never her phone number or address"
+  - "Direct orders: buyer requests size, quantity and date; she accepts or declines; buyer tracks it with a code"
+  - "Simple khata: accepted orders and offers are saved, with payments received and still owed"
+  - "Urdu and English switch on every screen"
+
+# Tools you used and what for, or "none"
+ai_tools: "Claude: brainstorming the idea, writing and testing code, and drafting Urdu and English text. The app itself has no AI in it."

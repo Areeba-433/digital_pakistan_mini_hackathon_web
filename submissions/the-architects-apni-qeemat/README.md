@@ -1,0 +1,55 @@
+# Apni Qeemat (اپنی قیمت)
+
+**See what your work really pays you per hour.**
+
+## Quaid's principle
+**Hard work, self-reliance and fair economic opportunity.** What we built differently because of it:
+
+- **Hard work:** her hours are counted in every price. One stitch on the price tag is one hour, and only the hours paid at her rate are coloured.
+- **Self-reliance:** she sets her own hourly rate. The app warns her about low prices but never blocks her. The middleman needs no account, so she does not need his permission to use it.
+- **Fair opportunity:** buyers order straight from the maker, and there is no commission.
+
+## The problem
+Many women in Pakistan stitch and embroider at home and are paid per piece. They do not see what that means per hour, so it is hard to judge or negotiate a middleman's offer. They also have few direct buyers and often no clear record of money owed.
+
+About 3.59 million women in Pakistan did home-based work in 2017/18 ([WIEGO Statistical Brief No. 26](https://wiego.org/wp-content/uploads/2021/02/WIEGO_Statistical_Brief_N26_Pakistan_final.pdf)).
+
+**Example (made up):** Saima is offered Rs 500 for a suit. Materials cost her Rs 200 and it takes 8 hours. Her real pay is **Rs 37.50 per hour**.
+
+## Our solution
+An Urdu-first web app that follows one path:
+
+**Check an offer → ask for a fair price → list a product → accept a direct order → track the payment**
+
+## Who benefits
+- **Main user:** women in Lahore who stitch or embroider at home for piece-rate pay.
+- **Supporting user:** families, students and small boutiques who want handmade clothes at a clear price.
+
+## How to test it
+**Run it:** open `app/index.html` in a browser. There is nothing to install. To test offline mode too, run `python -m http.server 8000` inside `app` and open `http://localhost:8000`.
+
+**Demo login:** shop name `saima`, PIN `1234`
+
+The app opens in Urdu. Press **English** at the top to switch.
+
+1. **Check offer:** the Rs 500 example is already filled in. Change the numbers, or choose "Middleman" for who pays for materials.
+2. Press **Ask for a better price** to see the Urdu reply. The app never sends it for you.
+3. **Fair price:** change the hours, rate and profit, then press **List it at this price** and log in.
+4. In the product form, type a very low price to see the warning.
+5. **Shop:** open "Phool embroidered suit" and send an order. Keep the code you get.
+6. **My work → Orders:** accept the order and enter an advance.
+7. **My work → Khata:** the order is already there. Add a payment and see the balance change.
+8. **Shop → Track my order:** enter the code to see the maker's answer.
+
+**Reset demo** at the bottom of the page restores the sample data.
+
+**Good to know:** this is a prototype. Data is saved in the browser, so test the buyer and the maker in the same browser. The demo login keeps the screens separate but is not real security. The next step is a shared online database with proper accounts.
+
+**Built for slow internet:** the whole app is about 300 KB, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
+
+## Credits
+- Plain HTML, CSS and JavaScript, with no libraries.
+- Fonts: [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and [Noto Nastaliq Urdu](https://github.com/notofonts/nastaliq), both under the SIL Open Font License (copies in `app/fonts`).
+- Icons and product drawings were made for this project in code.
+- All shops, people and orders are made up. We use no quotes from the Quaid.
+- AI use: Claude helped with brainstorming, code, testing and text. The app has no AI in it.
