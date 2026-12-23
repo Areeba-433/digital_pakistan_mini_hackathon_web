@@ -68,15 +68,24 @@ const session = {
 const ICON = {
   check: '<path d="M4 5h16v14H4z"/><path d="M8 10h8M8 14h4"/>', price: '<path d="M12 3l8 6v12H4V9z"/><circle cx="12" cy="10" r="1.6"/><path d="M8.5 16h7"/>',
   shop: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5"/>', mine: '<path d="M5 3h12a2 2 0 012 2v16H7a2 2 0 01-2-2zM9 8h6M9 12h6"/>',
+  ask: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>', tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.500" cy="8.500" r="1.4"/>', yes: '<path d="M4 8h16v12H4zM8 8a4 4 0 018 0"/><path d="M9 14l2 2 4-4"/>',
   lock: '<path d="M6 11h12v9H6zM9 11V8a3 3 0 016 0v3"/>', plus: '<path d="M12 5v14M5 12h14"/>'
 };
 const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+
+// A phulkari flower: rings of satin-stitched petals, drawn once in code
+function phulkari() {
+  const ring = (n, r, w, l, c, o = 0) => Array.from({ length: n }, (_, i) => `<g transform="rotate(${(i + o) * 360 / n})"><path d="M0 ${-r}L${w} ${-r - l / 2}L0 ${-r - l}z" fill="${c}"/><path d="M0 ${-r}L${-w} ${-r - l / 2}L0 ${-r - l}z" fill="${c}" opacity=".68"/></g>`).join('');
+  return `<svg class="phul" viewBox="-200 -200 400 400" aria-hidden="true"><defs><pattern id="silk" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(28)"><path d="M0 0h4" stroke="#5c0f2e" stroke-opacity=".5" stroke-width="1.5"/></pattern></defs>
+  ${ring(8, 6, 11, 40, '#f2a93b')}${ring(8, 40, 13, 38, '#e4577f', .5)}${ring(16, 74, 12, 40, '#f2a93b')}${ring(16, 106, 11, 32, '#ffd98f', .5)}${ring(24, 138, 12, 40, '#c9386a')}${ring(24, 170, 8, 22, '#f2a93b', .5)}<circle r="200" fill="url(#silk)"/></svg>`;
+}
+const head = (h, p, extra = '') => `<header class="band">${phulkari()}<div class="wrap"><div class="between"><h1>${h}</h1>${extra}</div>${p ? `<p>${p}</p>` : ''}</div></header>`;
 
 // Product drawings, made in code so the pages stay tiny
 const PAL = [['#e9d9c3', '#8f1d3f', '#e3a72f', '#1f6b4c'], ['#f0d3cf', '#c23b22', '#f2b632', '#7a1f4d'], ['#cfdfe2', '#17486b', '#e8edf0', '#d8602e'], ['#dfe5d3', '#3d6b57', '#f3efe0', '#22483a'], ['#eadcf0', '#4c2a63', '#e2b04a', '#d4527a'], ['#f3dfb8', '#12514b', '#eef3f2', '#e0912f']];
 function art(p) {
   if (p.photo) return `<img src="${esc(p.photo)}" alt="${esc(tx(p.title))}" loading="lazy">`;
-  const [bg, a, c, d] = PAL[p.pal || 0], id = 'a' + p.id, plain = p.craft === 'stitching';
+  const [bg, a, c, d] = PAL[p.pal || 0], id = 'a' + esc(p.id), plain = p.craft === 'stitching';
   const motif = p.craft === 'mirror'
     ? `<circle cx="15" cy="15" r="6.5" fill="${c}" stroke="${d}" stroke-width="2.2" stroke-dasharray="2.4 1.6"/><circle cx="0" cy="0" r="3" fill="${d}"/><circle cx="30" cy="0" r="3" fill="${d}"/><circle cx="0" cy="30" r="3" fill="${d}"/><circle cx="30" cy="30" r="3" fill="${d}"/>`
     : plain ? `<path d="M0 15h30" stroke="${c}" stroke-opacity=".28" stroke-width="1.4"/>`
@@ -88,7 +97,8 @@ function art(p) {
     cushion: `<path ${f} d="M44 48q76 16 152 0-14 72 0 152-76-16-152 0 14-80 0-152z"/><path ${m} d="M75 76h90v96H75z"/><path ${st} d="M64 66q56 8 112 0-7 56 0 116-56-8-112 0 7-60 0-116z"/>`,
     bag: `<path d="M84 96q0-62 36-62t36 62" fill="none" stroke="${d}" stroke-width="8"/><path ${f} d="M56 88h128l14 122H42z"/><path ${m} d="M62 118h116l7 60H55z"/><path ${st} d="M60 106h120M52 192h136"/>`
   };
-  return `<svg viewBox="0 0 240 240" role="img" aria-label="${esc(tx(p.title))}"><defs><pattern id="${id}" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="scale(.72)"><rect width="30" height="30" fill="${a}"/>${motif}</pattern></defs><rect width="240" height="240" fill="${bg}"/>${S[p.shape] || S.suit}</svg>`;
+  const body = (S[p.shape] || S.suit), shape = body.match(/<path fill="#[^>]*? d="([^"]+)"/)[1];
+  return `<svg viewBox="0 0 240 240" role="img" aria-label="${esc(tx(p.title))}"><defs><pattern id="${id}" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="scale(.72)"><rect width="30" height="30" fill="${a}"/>${motif}</pattern><linearGradient id="${id}f" spreadMethod="reflect" x2=".24"><stop stop-color="#fff" stop-opacity=".13"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs><rect width="240" height="240" fill="${bg}"/><path d="M26 240V112q0-44 40-66 36-16 54-38 18 22 54 38 40 22 40 66v128z" fill="#fff" opacity=".42"/><path d="${shape}" transform="translate(7 8)" opacity=".16"/>${body}<path d="${shape}" fill="url(#${id}f)"/></svg>`;
 }
 
 // Form helpers

@@ -27,7 +27,7 @@ function resultHTML() {
 // On a phone the answer stays in view while she types
 const miniHTML = () => { if (!calc.offer || !calc.hours) return ''; const h = realHourly(calc.offer, cost()); return `<span>${t('youEarn')}</span><b class="${h < calc.rate ? 'bad' : ''}">${rs(h)} <small>${t('perHour')}</small></b>`; };
 function homeView() {
-  return `<section class="hero"><div class="wrap">
+  return `<section class="hero">${phulkari()}<div class="wrap">
     <div class="intro"><h1>${t('h1')}</h1><p>${t('sub')}</p></div>
     <div class="check">
       <form id="offer" class="card" novalidate>
@@ -43,9 +43,10 @@ function homeView() {
       </form>
       <div id="result" aria-live="polite">${resultHTML()}</div>
     </div></div><button class="mini" id="mini" type="button">${miniHTML()}</button></section>
-  <section class="wrap why"><h2>${t('whyH')}</h2><p class="muted">${t('whyP')}</p>
-    <dl>${[1, 2, 3].map(i => `<div><dt>${t('w' + i)}</dt><dd>${t('w' + i + 't')}</dd></div>`).join('')}</dl></section>
-  <section class="wrap"><div class="between"><h2>${t('fromShop')}</h2><a href="#/shop">${t('seeAll')}</a></div><div class="goods peek">${db.products.slice(0, 3).map(productCard).join('')}</div></section>`;
+  <section class="wrap why"><h2>${t('pathH')}</h2><ol class="path">${[['#/', 'check'], ['#/price', 'ask'], ['#/mine/products', 'tag'], ['#/mine/orders', 'yes'], ['#/mine/khata', 'mine']].map(([h, i], n) => `<li><a href="${h}"><span>${icon(i)}</span><b>${t('s' + (n + 1))}</b><small>${t('s' + (n + 1) + 't')}</small></a></li>`).join('')}</ol></section>
+  <section class="wrap"><div class="between"><h2>${t('fromShop')}</h2><a href="#/shop">${t('seeAll')}</a></div><div class="goods peek">${db.products.slice(0, 3).map(productCard).join('')}</div></section>
+  <section class="creed"><div class="wrap"><h2>${t('whyH')}</h2><p class="muted">${t('whyP')}</p>
+    <dl>${[1, 2, 3].map(i => `<div><dt>${t('w' + i)}</dt><dd>${t('w' + i + 't')}</dd></div>`).join('')}</dl></div></section>`;
 }
 function bindHome() {
   const f = $('#offer');
@@ -89,7 +90,7 @@ function priceResult() {
     <p class="count">${t('minIs')}${rs(p.base)}</p></div><div class="acts"><button class="btn" data-act="sell-fair">${t('sellAt')}</button></div>`;
 }
 function priceView() {
-  return `<section class="wrap page"><h1>${t('priceH')}</h1><p class="muted">${t('priceP')}</p><div class="check">
+  return `${head(t('priceH'), t('priceP'))}<section class="wrap page"><div class="check">
     <form id="price" class="card" novalidate><div class="grid">
     ${field('mat', 'matCost', { v: calc.mat, unit: 'rs' })}${field('extra', 'extra', { v: calc.extra, unit: 'rs' })}
     ${field('hours', 'hoursS', { v: calc.hours || '', unit: 'hrs', max: 500 })}${field('rate', 'rateS', { v: calc.rate || '', unit: 'rs' })}</div>

@@ -1,5 +1,5 @@
 // Keeps the app working offline: try the network, fall back to the saved copy
-const C = 'apni-qeemat-2';
+const C = 'apni-qeemat-3';
 const FILES = ['./', 'index.html', 'icon.svg', 'css/style.css', 'fonts/bricolage.woff2', 'fonts/nastaliq.woff2', ...['text', 'core', 'calc', 'shop', 'studio', 'main'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('apni-qeemat') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));

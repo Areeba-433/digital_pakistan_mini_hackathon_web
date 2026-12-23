@@ -20,6 +20,9 @@ const T = {
   w1:['محنت','Hard work'], w1t:['ہر قیمت میں آپ کے گھنٹے شامل ہوتے ہیں۔','Your hours are counted in every price.'],
   w2:['خود انحصاری','Self-reliance'], w2t:['اجرت آپ طے کرتی ہیں۔ ایپ صرف حساب دکھاتی ہے، حکم نہیں دیتی۔','You set the rate. The app shows the maths and never decides for you.'],
   w3:['برابر موقع','Fair opportunity'], w3t:['خریدار سیدھا آپ سے خریدتا ہے۔ ہم کوئی کمیشن نہیں لیتے۔','Buyers order straight from you. We take no commission.'],
+  pathH:['آفر سے ادائیگی تک، پورا راستہ','From his offer to money in your hand'],
+  s1:['آفر جانچیں','Check the offer'], s1t:['اصل کمائی فی گھنٹہ دیکھیں','See your real pay per hour'], s2:['مناسب قیمت مانگیں','Ask for a fair price'], s2t:['سامان، محنت اور منافع جوڑیں','Add materials, labour and profit'], s3:['اپنی چیز لگائیں','List your product'], s3t:['خریدار سیدھا آپ سے ملے','Reach buyers without a middleman'], s4:['آرڈر قبول کریں','Accept an order'], s4t:['ہاں یا نہ، فیصلہ آپ کا','Yes or no, you decide'], s5:['ادائیگی لکھیں','Track the payment'], s5t:['کتنا ملا اور کتنا باقی ہے','What came in, what is still owed'],
+  step_new:['بھیج دیا','Sent'], step_accepted:['قبول','Accepted'], step_done:['تیار','Completed'],
   fromShop:['سیدھا بنانے والی سے','Straight from the maker'], seeAll:['پوری دکان دیکھیں','See the whole shop'],
   // message
   msgH:['آپ کا جواب تیار ہے','Your reply is ready'], msgP:['پڑھیں، چاہیں تو بدلیں، پھر خود بھیجیں۔','Read it, change it if you like, then send it yourself. The message is in Urdu.'], wa:['واٹس ایپ پر کھولیں','Open in WhatsApp'], copy:['کاپی کریں','Copy'], copied:['پیغام کاپی ہو گیا','Message copied'], close:['بند کریں','Close'], copyFail:['کاپی نہیں ہوا۔ پیغام خود منتخب کریں۔','Could not copy. Select the text yourself.'],

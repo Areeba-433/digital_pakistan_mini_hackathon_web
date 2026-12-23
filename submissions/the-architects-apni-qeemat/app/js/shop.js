@@ -6,7 +6,7 @@ function goodsHTML() {
   return list.length ? list.map(productCard).join('') : `<p class="empty-note">${t('none')}</p>`;
 }
 function shopView() {
-  return `<section class="wrap page"><div class="between"><h1>${t('shopH')}</h1><a href="#/track">${t('track')}</a></div><p class="muted">${t('shopP')}</p>
+  return `${head(t('shopH'), t('shopP'), `<a class="btn ghost sm" href="#/track">${t('track')}</a>`)}<section class="wrap page">
   <form id="filter" class="filters"><div class="seg wide">${['all', 'embroidery', 'stitching', 'mirror'].map(k => `<label><input type="radio" name="craft" value="${k}" ${filter.craft === k ? 'checked' : ''}><span>${t(k)}</span></label>`).join('')}</div>
   <span class="box"><select name="city" aria-label="${t('city')}">${options(['allCities', 'Lahore', 'Multan', 'Karachi'], filter.city)}</select></span></form>
   <div class="goods" id="goods" aria-live="polite">${goodsHTML()}</div></section>`;
@@ -54,7 +54,7 @@ function bindProduct(p) {
 const sizeText = s => s === 'custom' ? t('custom') : `<bdi>${esc(s)}</bdi>`;
 function trackView(code) {
   const o = code && db.orders.find(x => x.id === code.toUpperCase());
-  return `<section class="wrap page narrow"><h1>${t('trackH')}</h1><form id="track" class="card inline">${field('code', 'code', { type: 'text', len: 8, v: code || '', attr: 'dir="ltr" autocomplete="off"' })}<button class="btn">${t('find')}</button></form>
-  ${o ? `<div class="tag plain"><p class="chip ${o.status}">${t('st_' + o.status)}</p><h2>${say(o.title)}</h2><ul class="facts"><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li></ul>${o.status === 'new' ? `<button class="btn ghost sm" data-act="send-order" data-id="${esc(o.id)}">${t('toMaker')}</button>` : ''}</div>` : code ? `<p class="empty-note">${t('notFound')}</p>` : ''}</section>`;
+  return `${head(t('trackH'))}<section class="wrap page narrow"><form id="track" class="card inline">${field('code', 'code', { type: 'text', len: 8, v: code || '', attr: 'dir="ltr" autocomplete="off"' })}<button class="btn">${t('find')}</button></form>
+  ${o ? `<div class="tag plain"><p class="chip ${o.status}">${t('st_' + o.status)}</p><h2>${say(o.title)}</h2>${o.status === 'declined' ? '' : `<ol class="steps">${['new', 'accepted', 'done'].map((s, i) => `<li class="${i <= ['new', 'accepted', 'done'].indexOf(o.status) ? 'y' : ''}">${t('step_' + s)}</li>`).join('')}</ol>`}<ul class="facts"><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li></ul>${o.status === 'new' ? `<button class="btn ghost sm" data-act="send-order" data-id="${esc(o.id)}">${t('toMaker')}</button>` : ''}</div>` : code ? `<p class="empty-note">${t('notFound')}</p>` : ''}</section>`;
 }
 function bindTrack() { $('#track').onsubmit = e => { e.preventDefault(); go('#/track/' + encodeURIComponent(e.target.code.value.trim().toUpperCase())); }; }

@@ -1,6 +1,6 @@
 // The maker's private area: orders, products and khata
 const paidOf = k => k.pays.reduce((a, p) => a + p.amt, 0);
-const loginView = () => `<section class="wrap page narrow"><h1>${t('loginH')}</h1><p class="muted">${t('loginP')}</p><form id="login" class="card">${field('user', 'user', { type: 'text', attr: 'dir="ltr" autocomplete="username" autocapitalize="none"' })}${field('pin', 'pin', { type: 'password', len: 4, attr: 'dir="ltr" inputmode="numeric" autocomplete="off"' })}<p class="err" id="lerr" role="alert"></p><button class="btn full">${t('login')}</button><button type="button" class="btn text full" id="demo">${t('demoFill')}</button></form><p class="safe">${icon('lock')}<span>${t('shared')}</span></p></section>`;
+const loginView = () => `${head(t('loginH'), t('loginP'))}<section class="wrap page narrow"><form id="login" class="card">${field('user', 'user', { type: 'text', attr: 'dir="ltr" autocomplete="username" autocapitalize="none"' })}${field('pin', 'pin', { type: 'password', len: 4, attr: 'dir="ltr" inputmode="numeric" autocomplete="off"' })}<p class="err" id="lerr" role="alert"></p><button class="btn full">${t('login')}</button><button type="button" class="btn text full" id="demo">${t('demoFill')}</button></form><p class="safe">${icon('lock')}<span>${t('shared')}</span></p></section>`;
 function bindLogin() {
   const f = $('#login');
   $('#demo').onclick = () => { f.user.value = 'saima'; f.pin.value = '1234'; };
@@ -9,7 +9,7 @@ function bindLogin() {
 const mineOrders = () => db.orders.filter(o => o.seller === 'saima');
 function studioView(tab = 'orders') {
   const fresh = mineOrders().filter(o => o.status === 'new').length;
-  return `<section class="wrap page"><div class="between"><h1>${t('hello')}</h1><button class="btn ghost sm" id="out">${t('logout')}</button></div>
+  return `${head(t('hello'), '', `<button class="btn ghost sm" id="out">${t('logout')}</button>`)}<section class="wrap page">
   <nav class="sub">${['orders', 'products', 'khata'].map(k => `<a href="#/mine/${k}" ${k === tab ? 'aria-current="page"' : ''}>${t(k)}${k === 'orders' && fresh ? ` <em class="n">${fresh}</em>` : ''}</a>`).join('')}</nav>
   ${{ orders: ordersHTML, products: productsHTML, khata: khataHTML }[tab]()}</section>`;
 }
@@ -21,7 +21,7 @@ function incoming(code) {
   const p = db.products.find(p => p.id === x.p), q = Math.max(1, Math.round(num(x.q)));
   const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: 'saima', buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, ['M', 'S', 'L', 'XL', 'custom']), qty: q, by: x.d, note: cut(x.n, 140), status: 'new', total: p ? p.price * q : num(x.a), mat: p ? (p.mat + p.extra) * q : num(x.m), hours: p ? p.hours * q : num(x.h) };
   incoming.order = o;
-  return `<section class="wrap page narrow"><h1>${t('newOrder')}</h1><div class="tag plain"><h2>${say(o.title)}</h2>${orderFacts(o)}${tx(o.note) ? `<p class="small">${say(o.note)}</p>` : ''}</div>
+  return `${head(t('newOrder'))}<section class="wrap page narrow"><div class="tag plain"><h2>${say(o.title)}</h2>${orderFacts(o)}${tx(o.note) ? `<p class="small">${say(o.note)}</p>` : ''}</div>
   ${known ? `<p class="ok">${t('have')}</p><a class="btn full" href="#/mine/orders">${t('orders')}</a>` : `<button class="btn full" data-act="import">${t('addOrder')}</button>`}</section>`;
 }
 function importOrder() { const o = incoming.order; if (!db.orders.some(x => x.id === o.id)) { db.orders.unshift(o); save(); toast('added'); } go('#/mine/orders'); }
