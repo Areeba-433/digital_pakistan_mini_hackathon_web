@@ -5,7 +5,7 @@ const pinField = (name, label, auto) => field(name, label, { type: 'password', l
 // Urdu keyboards type ۱۲۳۴, so turn those into 1234
 const digits = s => String(s).trim().replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632);
 
-const loginView = () => `${head(t('loginH'), t('loginP'))}<section class="wrap page"><div class="check">
+const loginView = () => `${head(t('loginH'), t(timedOut ? 'autoOut' : 'loginP'))}<section class="wrap page"><div class="check">
   <form id="login" class="card" novalidate>${userField('')}${pinField('pin', 'pin', 'current-password')}<p class="err" id="lerr" role="alert"></p><button class="btn full" id="go">${t('login')}</button>
   <p class="hint">${t('demoH')}</p><div class="row"><button type="button" class="btn ghost sm" data-demo="saima">${t('demoMaker')}</button><button type="button" class="btn ghost sm" data-demo="hina">${t('demoBuyer')}</button></div></form>
   <div class="fresh"><h2>${t('newHere')}</h2>${roleCards()}<p class="safe">${icon('lock')}<span>${t('shared')}</span></p></div></div></section>`;
@@ -30,8 +30,41 @@ function bindLogin() {
     const ok = !!u && await checkPin(u, digits(f.pin.value));
     busy = false;
     if (!f.isConnected) return;
-    if (ok) { session.set(u.id); return render(); }
+    if (ok) { timedOut = false; session.set(u.id); return render(); }
     f.pin.value = ''; show(); if (!locked) err.textContent = t('badLogin');
+  };
+}
+
+// Log out after 5 quiet minutes. The time is checked on touch too, because a sleeping phone pauses timers.
+let timedOut = false, warned = false;
+function checkIdle(active) {
+  if (!session.on) return;
+  const quiet = Date.now() - lastSeen();
+  if (quiet >= IDLE) { timedOut = true; warned = false; pending = null; reg = {}; session.set(false); return go('#/mine'); }
+  if (active === true) { warned = false; if (quiet > 1000) markSeen(); }
+  else if (quiet >= IDLE - 30000 && !warned) { warned = true; toast('soonOut'); }
+}
+
+// The two buttons at the top of both dashboards
+const accountButtons = () => `<div class="row"><button class="btn ghost sm" data-act="new-pin">${t('newPin')}</button><button class="btn ghost sm" id="out">${t('logout')}</button></div>`;
+function changePin() {
+  const d = dialog(`<h2>${t('newPin')}</h2><form id="npin" novalidate>${pinField('old', 'pinOld', 'current-password')}<div class="grid">${pinField('pin', 'pinNext', 'new-password')}${pinField('pin2', 'pinAgain', 'new-password')}</div><p class="err" id="nerr" role="alert"></p><div class="row"><button class="btn">${t('newPin')}</button><button type="button" class="btn ghost" data-close>${t('no')}</button></div></form>`);
+  const f = $('#npin', d), btn = $('.btn', f), id = me();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    if (btn.disabled) return;
+    const pin = digits(f.pin.value), bad = !/^\d{4}$/.test(pin) ? 'pinBad' : pin !== digits(f.pin2.value) ? 'pinDiff' : '';
+    if (bad) return $('#nerr').textContent = t(bad);
+    btn.disabled = true; $('#nerr').textContent = '';
+    const ok = await checkPin(session.user, digits(f.old.value));
+    if (me() !== id || !f.isConnected) return;
+    // Wrong PINs here count too, so a borrowed open phone cannot be used to guess
+    if (!ok && lockLeft(id)) { session.set(false); return go('#/mine'); }
+    const saved = ok && await setPin(id, pin);
+    if (!f.isConnected) return;
+    btn.disabled = false;
+    if (!saved) { f.old.value = ''; return $('#nerr').textContent = t(ok ? 'full' : 'pinWrong'); }
+    closeDlg(); toast('pinSaved');
   };
 }
 
@@ -60,14 +93,14 @@ function bindJoin() {
     $('#make').disabled = false;
     db.users.push(account(id, role, v('full'), secret, role === 'maker' ? { city: v('city') } : { contact: v('contact') }));
     if (!save()) { db.users.pop(); return $('#jerr').textContent = t('full'); }
-    reg = {}; session.set(id); toast('welcome'); go('#/mine');
+    reg = {}; timedOut = false; session.set(id); toast('welcome'); go('#/mine');
   };
 }
 
 // The buyer sees only their own orders
 function buyerView() {
   const l = db.orders.filter(o => o.buyerId === me()), n = s => l.filter(o => o.status === s).length;
-  return `${head(t('hello', { n: say(session.user.name) }), t('buyerP'), `<button class="btn ghost sm" id="out">${t('logout')}</button>`)}<section class="wrap page">
+  return `${head(t('hello', { n: say(session.user.name) }), t('buyerP'), accountButtons())}<section class="wrap page">
   <div class="sums">${['new', 'accepted', 'done'].map(s => `<div><span>${t('n_' + s)}</span><b class="n">${n(s)}</b></div>`).join('')}</div>
   <div class="between dash"><h2>${t('myOrders')}</h2><a class="btn sm" href="#/shop">${t('browse')}</a></div>
   ${l.length ? `<div class="list">${l.map(buyerOrder).join('')}</div>` : `<p class="empty-note">${t('noBuys')}</p>`}</section>`;

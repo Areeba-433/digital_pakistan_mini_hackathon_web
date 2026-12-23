@@ -119,13 +119,17 @@ let db = load();
 const save = () => store.set(KEY, db);
 let calc = store.get(KEY + '-calc', { item: 'suit', offer: 500, hours: 8, own: true, mat: 200, rate: 150, extra: 0, profit: 10, touched: false });
 const saveCalc = () => store.set(KEY + '-calc', calc);
-// Login lasts only until the tab closes, because many women share a phone
+// Login lasts only until the tab closes, or until 5 minutes pass without a touch, because many women share a phone
+const IDLE = 5 * 60000, SEEN = KEY + '-seen';
+let seenAt = Date.now();
+const lastSeen = () => { try { return +sessionStorage.getItem(SEEN) || seenAt; } catch { return seenAt; } };
+const markSeen = () => { seenAt = Date.now(); try { sessionStorage.setItem(SEEN, seenAt); } catch {} };
 const session = {
   get user() { let id; try { id = sessionStorage.getItem(KEY); } catch { id = this.mem; } return db.users.find(u => u.id === id); },
   get on() { return !!this.user; },
   get maker() { return this.user?.role === 'maker'; },
   get buyer() { return this.user?.role === 'buyer'; },
-  set(id) { this.mem = id; try { id ? sessionStorage.setItem(KEY, id) : sessionStorage.removeItem(KEY); } catch {} }
+  set(id) { this.mem = id; markSeen(); try { id ? sessionStorage.setItem(KEY, id) : sessionStorage.removeItem(KEY); } catch {} }
 };
 // The maker behind a product: from a shared link, a sample shop, or an account on this phone
 const sellerOf = p => p.sn ? { name: p.sn, city: p.sy } : SELLERS[p.seller] || db.users.find(u => u.id === p.seller && u.role === 'maker') || { name: b('بنانے والی', 'Maker'), city: 'Lahore' };

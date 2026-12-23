@@ -6,7 +6,7 @@ const mineOrders = () => db.orders.filter(o => o.seller === me());
 const mineKhata = () => db.khata.filter(k => (k.owner || 'saima') === me());
 function studioView(tab = 'orders') {
   const fresh = mineOrders().filter(o => o.status === 'new').length;
-  return `${head(t('hello', { n: say(session.user.name) }), '', `<button class="btn ghost sm" id="out">${t('logout')}</button>`)}<section class="wrap page">
+  return `${head(t('hello', { n: say(session.user.name) }), '', accountButtons())}<section class="wrap page">
   <nav class="sub">${['orders', 'products', 'khata'].map(k => `<a href="#/mine/${k}" ${k === tab ? 'aria-current="page"' : ''}>${t(k)}${k === 'orders' && fresh ? ` <em class="n">${fresh}</em>` : ''}</a>`).join('')}</nav>
   ${{ orders: ordersHTML, products: productsHTML, khata: khataHTML }[tab]()}</section>`;
 }

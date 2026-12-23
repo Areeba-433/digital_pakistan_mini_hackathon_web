@@ -40,7 +40,7 @@ const ACT = {
   accept: acceptOrder, decline: id => setOrder(id, 'declined', 'declined'), done: id => setOrder(id, 'done', 'completed'),
   add: () => newProduct(), edit: id => productForm(db.products.find(p => p.id === id)),
   del: id => confirmBox('delQ', () => { db.products = db.products.filter(p => p.id !== id); save(); toast('removed'); render(); }),
-  pay: addPayment, remind, share: shareProduct, 'send-order': sendOrder, tell: tellBuyer, import: importOrder
+  pay: addPayment, remind, share: shareProduct, 'send-order': sendOrder, tell: tellBuyer, import: importOrder, 'new-pin': changePin
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act],[data-close],[data-go],#lang,#reset,#skip'); if (!el) return;
@@ -55,5 +55,9 @@ $('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeDlg()
 addEventListener('hashchange', () => { if (!/^#\/(mine|join)/.test(location.hash)) pending = null; render(); });
 // Another tab (for example the buyer's) changed the data
 addEventListener('storage', e => { if (e.key === KEY && !$('#dlg').open) { db = load(); if (location.hash.startsWith('#/mine') || location.hash.startsWith('#/track')) render(); } });
+for (const e of ['pointerdown', 'keydown', 'input', 'scroll']) addEventListener(e, () => checkIdle(true), { capture: true, passive: true });
+for (const e of ['visibilitychange', 'pageshow']) addEventListener(e, checkIdle);
+setInterval(checkIdle, 5000);
+checkIdle();
 render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});
