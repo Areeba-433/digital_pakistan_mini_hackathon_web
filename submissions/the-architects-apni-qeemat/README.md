@@ -31,18 +31,25 @@ An Urdu-first web app that follows one path:
 ## How to test it
 **Run it:** open `app/index.html` in a browser. There is nothing to install. To test offline mode too, run `python -m http.server 8000` inside `app` and open `http://localhost:8000`.
 
-**Demo login:** shop name `saima`, PIN `1234`
+**Demo logins** (or register your own account under **Log in**):
+
+| Role | Username | PIN | What you see |
+|---|---|---|---|
+| Business owner | `saima` | `1234` | Orders, products and khata |
+| Buyer | `hina` | `1234` | Her own orders, their status and what is left to pay |
+
+Checking an offer and browsing the shop need no account.
 
 The app opens in Urdu. Press **English** at the top to switch.
 
 1. **Check offer:** the Rs 500 example is already filled in. Change the numbers, or choose "Middleman" for who pays for materials.
 2. Press **Ask for a better price** to see the Urdu reply. The app never sends it for you.
-3. **Fair price:** change the hours, rate and profit, then press **List it at this price** and log in.
+3. **Fair price:** change the hours, rate and profit, then press **List it at this price** and log in or register as a business owner.
 4. In the product form, type a very low price to see the warning.
 5. **Shop:** open "Phool embroidered suit" and send an order. Keep the code you get.
-6. **My work → Orders:** accept the order and enter an advance.
+6. Log in as `saima`. **My work → Orders:** accept the order and enter an advance.
 7. **My work → Khata:** the order is already there. Add a payment and see the balance change.
-8. **Shop → Track my order:** enter the code to see the maker's answer on a Sent, Accepted, Completed timeline.
+8. **Shop → Track my order:** enter the code to see the maker's answer on a Sent, Accepted, Completed timeline. Or register as a buyer before ordering, and the order appears in **My orders** by itself.
 
 **Reset demo** at the bottom of the page restores the sample data.
 
@@ -52,7 +59,7 @@ The app opens in Urdu. Press **English** at the top to switch.
 3. Maker's phone: open that link, log in and press **Add to my orders**. Accept it, then press **Tell the buyer**.
 4. Buyer's phone: open the reply link to see the new status.
 
-**Good to know:** this is a prototype with no server. Data is saved in each browser, and links carry a product, order or reply to another phone. A shared link shows a drawing instead of the maker's own photo. An order link contains the buyer's contact, so it should go only to the maker. The demo login keeps the screens separate but is not real security. The next step is a shared online database with proper accounts.
+**Good to know:** this is a prototype with no server. Data is saved in each browser, and links carry a product, order or reply to another phone. A shared link shows a drawing instead of the maker's own photo. An order link contains the buyer's contact, so it should go only to the maker. Accounts are also saved only in that browser. They keep each person's screens separate but are not real security, so please do not use an important PIN. The next step is a shared online database with proper accounts.
 
 **Built for slow internet:** the whole app is about 470 KB, including photos, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
 
