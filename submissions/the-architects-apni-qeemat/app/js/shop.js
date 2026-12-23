@@ -1,17 +1,42 @@
 // Public shop, product page, order request and order tracking
-let filter = { craft: 'all', city: 'allCities' };
+let filter = { q: '', craft: 'all', city: 'allCities' };
 const productCard = p => { const s = sellerOf(p); return `<a class="good" href="#/p/${esc(p.id)}"><span class="pic">${art(p)}<span class="by">${t('byHand', { h: h1(p.hours) })}</span></span><span class="gt">${say(p.title)}</span><span class="gs">${say(s.name)}${lang === 'ur' ? '،' : ','} ${t(s.city)}</span><b>${rs(p.price)}</b><span class="gs">${t('days', { n: p.days })}</span></a>`; };
-function goodsHTML() {
-  const list = db.products.filter(p => (filter.craft === 'all' || p.craft === filter.craft) && (filter.city === 'allCities' || sellerOf(p).city === filter.city));
-  return list.length ? list.map(productCard).join('') : `<p class="empty-note">${t('none')}</p>`;
+// Every shop this browser knows: the samples and the owners registered here
+const allShops = () => [...Object.keys(SELLERS), ...db.users.filter(u => u.role === 'maker' && !Object.hasOwn(SELLERS, u.id)).map(u => u.id)].map(id => ({ id, ...(({ name, city }) => ({ name, city }))(sellerOf({ seller: id })), goods: db.products.filter(p => p.seller === id) }));
+const shopCrafts = s => [...new Set(s.goods.map(craftName))].join(lang === 'ur' ? '، ' : ', ');
+// Search reads both languages, and treats Arabic and Urdu forms of a letter as the same
+const plainText = v => String(v).toLowerCase().normalize('NFKC').replace(/[\u064B-\u065F\u0670\u0640]/g, '').replace(/ي|ى/g, 'ی').replace(/ك/g, 'ک').replace(/ہ|ه|ۀ|ة/g, 'ہ').replace(/’/g, "'");
+const both = v => v && typeof v === 'object' ? `${v.ur} ${v.en}` : v || '';
+const wordsOf = p => [both(p.title), p.what, p.kind, ...T[p.craft], ...T[p.shape]].join(' ');
+const hit = text => { const x = plainText(text); return plainText(filter.q).split(/\s+/).every(w => x.includes(w)); };
+const inCity = c => filter.city === 'allCities' || c === filter.city, inCraft = p => filter.craft === 'all' || p.craft === filter.craft;
+const findGoods = () => db.products.filter(p => { const s = sellerOf(p); return inCraft(p) && inCity(s.city) && hit(`${wordsOf(p)} ${both(s.name)} ${T[s.city].join(' ')}`); });
+const findShops = () => allShops().filter(s => inCity(s.city) && (filter.craft === 'all' || s.goods.some(inCraft)) && hit(`${both(s.name)} ${T[s.city].join(' ')} ${s.goods.map(wordsOf).join(' ')}`));
+const shopCard = s => `<a class="shopc" href="#/m/${esc(s.id)}"><span class="trio">${s.goods.slice(0, 3).map(p => `<span class="pic">${art(p)}</span>`).join('') || icon('shop')}</span><span class="gt">${say(s.name)}</span><span class="gs">${t(s.city)} · ${t('nGoods', { n: s.goods.length })}</span><span class="gs">${shopCrafts(s)}</span></a>`;
+function resultsHTML(shops) {
+  const g = findGoods(), m = findShops(), l = shops ? m : g;
+  return `<nav class="sub"><a href="#/shop" ${shops ? '' : 'aria-current="page"'}>${t('products')} <span class="n">(${g.length})</span></a><a href="#/shops" ${shops ? 'aria-current="page"' : ''}>${t('shops')} <span class="n">(${m.length})</span></a></nav>
+  <div class="${shops ? 'shops' : 'goods'}">${l.length ? l.map(shops ? shopCard : productCard).join('') : `<p class="empty-note">${t('none')}</p>`}</div>`;
 }
-function shopView() {
+function shopView(shops) {
   return `${head(t('shopH'), t('shopP'), `<a class="btn ghost sm" href="#/track">${t('track')}</a>`)}<section class="wrap page">
-  <form id="filter" class="filters"><div class="seg wide">${['all', ...CRAFTS].map(k => `<label><input type="radio" name="craft" value="${k}" ${filter.craft === k ? 'checked' : ''}><span>${t(k)}</span></label>`).join('')}</div>
-  <span class="box"><select name="city" aria-label="${t('city')}">${options(['allCities', ...CITIES], filter.city)}</select></span></form>
-  <div class="goods" id="goods" aria-live="polite">${goodsHTML()}</div></section>`;
+  <form id="filter" role="search"><label class="box find">${icon('search')}<input type="search" name="q" maxlength="60" value="${esc(filter.q)}" placeholder="${t('searchEg')}" aria-label="${t('search')}" autocomplete="off" enterkeyhint="search"></label>
+  <div class="filters"><div class="seg wide">${['all', ...CRAFTS].map(k => `<label><input type="radio" name="craft" value="${k}" ${filter.craft === k ? 'checked' : ''}><span>${t(k)}</span></label>`).join('')}</div>
+  <span class="box"><select name="city" aria-label="${t('city')}">${options(['allCities', ...CITIES], filter.city)}</select></span></div></form>
+  <div id="results">${resultsHTML(shops)}</div></section>`;
 }
-function bindShop() { $('#filter').onchange = e => { filter[e.target.name] = e.target.value; $('#goods').innerHTML = goodsHTML(); }; }
+function bindShop(shops) {
+  const f = $('#filter');
+  f.oninput = e => { filter[e.target.name] = e.target.value.trim(); $('#results').innerHTML = resultsHTML(shops); };
+  f.onsubmit = e => { e.preventDefault(); f.q.blur(); };
+}
+// One shop and everything it sells
+function makerView(id) {
+  const s = allShops().find(x => x.id === id);
+  if (!s) return `<section class="wrap page"><p class="empty-note">${t('noShop')}</p><a href="#/shops">${t('backShops')}</a></section>`;
+  return `${head(say(s.name), `${t(s.city)}${s.goods.length ? ' · ' + shopCrafts(s) : ''}`)}<section class="wrap page"><a class="backl" href="#/shops">${t('backShops')}</a>
+  ${s.goods.length ? `<div class="goods">${s.goods.map(productCard).join('')}</div>` : `<p class="empty-note">${t('shopEmpty')}</p>`}<p class="safe">${icon('lock')}<span>${t('privacy')}</span></p></section>`;
+}
 
 // A product opened from a shared link. Everything in a link is checked before use.
 function sharedProduct(code) {
@@ -32,7 +57,7 @@ function productView(p) {
   const left = Math.max(0, p.price - p.mat - p.extra), labour = Math.min(left, p.hours * p.rate), s = sellerOf(p), me = session.buyer ? session.user : null;
   return `<section class="wrap page"><a class="backl" href="#/shop">${t('back')}</a><div class="prod">
     <div><div class="pic big-pic">${art(p)}</div>${photoCredit(p)}</div>
-    <div><h1>${say(p.title)}</h1><p class="muted">${say(s.name)}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${p.what && p.what !== tx(p.title) ? say(p.what) + ' · ' : ''}${craftName(p)}</p><p class="pp">${rs(p.price)}</p><p class="muted">${t('days', { n: p.days })}</p>
+    <div><h1>${say(p.title)}</h1><p class="muted">${p.sn ? say(s.name) : `<a href="#/m/${esc(p.seller)}">${say(s.name)}</a>`}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${p.what && p.what !== tx(p.title) ? say(p.what) + ' · ' : ''}${craftName(p)}</p><p class="pp">${rs(p.price)}</p><p class="muted">${t('days', { n: p.days })}</p>
       ${owner ? `<div class="tag plain"><p class="lead">${t('where')}</p>${bar([[t('matCost'), p.mat, 'm'], [t('extraS'), p.extra, 'x'], [t('work', { h: h1(p.hours) }), labour, 'l'], [t('profit'), left - labour, 'p']])}<p class="count">${t('maker', { p: Math.round(left / p.price * 100) })}</p></div>` : `<div class="tag plain"><p class="lead">${t('byHand', { h: h1(p.hours) })}</p>${stitches(p.hours, 0).replace('stitches', 'stitches gold')}<p class="count">${t(['embroidery', 'stitching', 'mirror'].includes(p.craft) ? 'oneStitch' : 'oneBar')} ${t('direct')}</p></div>`}
       <p class="safe">${icon('lock')}<span>${t('privacy')}</span></p></div></div>
     <form id="order" class="card order"><h2>${t('orderH')}</h2><div class="grid">

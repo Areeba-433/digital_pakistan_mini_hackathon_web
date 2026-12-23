@@ -14,11 +14,12 @@ function chrome(page) {
 let last, pending = null;
 function render() {
   const [page = '', a] = location.hash.replace(/^#\/?/, '').split('/').map(s => { try { return decodeURIComponent(s); } catch { return s; } });
-  const nav = { p: 'shop', s: 'shop', r: 'shop', track: session.buyer ? 'track' : 'shop', o: 'mine', join: 'mine' }[page] ?? page, m = $('#main'), tab = ['orders', 'products', 'khata'].includes(a) ? a : 'orders';
+  const nav = { p: 'shop', s: 'shop', shops: 'shop', m: 'shop', r: 'shop', track: session.buyer ? 'track' : 'shop', o: 'mine', join: 'mine' }[page] ?? page, m = $('#main'), tab = ['orders', 'products', 'khata'].includes(a) ? a : 'orders';
   if ($('#dlg').open) closeDlg();
   chrome(nav);
   if (page === 'price') { m.innerHTML = priceView(); bindPrice(); }
-  else if (page === 'shop') { m.innerHTML = shopView(); bindShop(); }
+  else if (page === 'shop' || page === 'shops') { m.innerHTML = shopView(page === 'shops'); bindShop(page === 'shops'); }
+  else if (page === 'm') m.innerHTML = makerView(a);
   else if (page === 'p') { const p = db.products.find(x => x.id === a); m.innerHTML = productView(p); bindProduct(p); }
   else if (page === 's') { const p = sharedProduct(a || ''); m.innerHTML = productView(p); bindProduct(p); }
   else if (page === 'r') { m.innerHTML = receiveReply(a || ''); if ($('#track')) bindTrack(); }
@@ -27,7 +28,7 @@ function render() {
   else if (page === 'track') { m.innerHTML = trackView(a); bindTrack(); }
   else if (page === 'mine' || page === 'join') { if (session.on) { m.innerHTML = session.maker ? studioView(tab) : buyerView(); $('#out').onclick = () => { session.set(false); go('#/'); }; } else { m.innerHTML = loginView(); bindLogin(); } }
   else { m.innerHTML = homeView(); bindHome(); }
-  if (last !== undefined && last !== location.hash && !(page === 'mine' && last.startsWith('#/mine'))) { scrollTo(0, 0); m.focus({ preventScroll: true }); }
+  if (last !== undefined && last !== location.hash && !(page === 'mine' && last.startsWith('#/mine')) && !(/^shops?$/.test(page) && /^#\/shops?$/.test(last))) { scrollTo(0, 0); m.focus({ preventScroll: true }); }
   last = location.hash;
   if (pending && page === 'mine' && session.on) { const f = pending; pending = null; session.maker ? f() : toast('makerOnly'); }
 }

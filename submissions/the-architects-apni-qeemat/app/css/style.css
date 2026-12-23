@@ -183,3 +183,11 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:.8
 @media(max-width:480px){.seg.wide label{flex:1 0 auto}.seg.wide span{padding:0 .75rem}}
 .stitches.gold{justify-content:flex-start}.stitches.gold b{background:var(--gold)}
 [hidden]{display:none!important}.own{grid-column:1/-1;margin:0!important}
+
+/* Search and shops */
+.find{margin-bottom:.9rem;border-color:var(--wine2)}.find .i{flex:none;margin-inline-start:.9rem;color:var(--wine2)}.find input{font-size:1.05rem}
+.shops{display:grid;grid-template-columns:repeat(3,1fr);gap:1.1rem;margin:1.1rem 0 3rem}
+.shopc{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);border-bottom:4px solid var(--gold);border-radius:var(--r);box-shadow:var(--sh);padding:.8rem 1rem 1rem;color:var(--ink);text-decoration:none;transition:.2s}.shopc:hover{border-color:var(--wine2);transform:translateY(-2px)}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;min-height:84px}.trio .pic{border-radius:8px}.trio>.i{grid-column:1/-1;place-self:center;width:40px;height:40px;color:var(--wine2)}
+@media(max-width:900px){.shops{grid-template-columns:1fr 1fr}}@media(max-width:600px){.shops{grid-template-columns:1fr}}
+@media(max-width:480px){.seg.wide{flex-wrap:nowrap;overflow-x:auto;max-width:100%;scrollbar-width:none}.seg.wide label{position:relative;flex:none}}

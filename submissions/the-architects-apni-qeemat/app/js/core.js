@@ -141,7 +141,7 @@ const ICON = {
   check: '<path d="M4 5h16v14H4z"/><path d="M8 10h8M8 14h4"/>', price: '<path d="M12 3l8 6v12H4V9z"/><circle cx="12" cy="10" r="1.6"/><path d="M8.5 16h7"/>',
   shop: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5"/>', mine: '<path d="M5 3h12a2 2 0 012 2v16H7a2 2 0 01-2-2zM9 8h6M9 12h6"/>',
   ask: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>', tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.500" cy="8.500" r="1.4"/>', yes: '<path d="M4 8h16v12H4zM8 8a4 4 0 018 0"/><path d="M9 14l2 2 4-4"/>',
-  lock: '<path d="M6 11h12v9H6zM9 11V8a3 3 0 016 0v3"/>', plus: '<path d="M12 5v14M5 12h14"/>'
+  search: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>', lock: '<path d="M6 11h12v9H6zM9 11V8a3 3 0 016 0v3"/>', plus: '<path d="M12 5v14M5 12h14"/>'
 };
 const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 

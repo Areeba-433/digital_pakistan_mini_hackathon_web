@@ -103,7 +103,8 @@ function buyerView() {
   return `${head(t('hello', { n: say(session.user.name) }), t('buyerP'), accountButtons())}<section class="wrap page">
   <div class="sums">${['new', 'accepted', 'done'].map(s => `<div><span>${t('n_' + s)}</span><b class="n">${n(s)}</b></div>`).join('')}</div>
   <div class="between dash"><h2>${t('myOrders')}</h2><a class="btn sm" href="#/shop">${t('browse')}</a></div>
-  ${l.length ? `<div class="list">${l.map(buyerOrder).join('')}</div>` : `<p class="empty-note">${t('noBuys')}</p>`}</section>`;
+  ${l.length ? `<div class="list">${l.map(buyerOrder).join('')}</div>` : `<p class="empty-note">${t('noBuys')}</p>`}
+  <div class="between dash"><h2>${t('shops')}</h2><a class="btn ghost sm" href="#/shops">${t('allShops')}</a></div><div class="shops">${allShops().filter(s => s.goods.length).slice(0, 3).map(shopCard).join('')}</div></section>`;
 }
 function buyerOrder(o) {
   const p = db.products.find(x => x.id === o.pid), s = sellerOf(o.sn ? o : p || o), k = db.khata.find(x => x.id === 'K' + o.id), paid = k ? paidOf(k) : 0;
