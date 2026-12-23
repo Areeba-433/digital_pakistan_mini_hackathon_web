@@ -91,10 +91,12 @@ function newProduct(price) {
   productForm(p, true);
 }
 
+// Late money first, then money still owed, then settled accounts
+const khataRank = k => k.total <= paidOf(k) ? 2 : k.due < day() ? 0 : 1;
 function khataHTML() {
   const got = db.khata.reduce((a, k) => a + paidOf(k), 0), owed = db.khata.reduce((a, k) => a + k.total - paidOf(k), 0), hrs = db.khata.reduce((a, k) => a + k.hours, 0), net = db.khata.reduce((a, k) => a + k.total - k.mat, 0);
   return `<div class="sums"><div><span>${t('got')}</span><b>${rs(got)}</b></div><div class="${owed ? 'due' : ''}"><span>${t('owed')}</span><b>${rs(owed)}</b></div><div><span>${t('realRate')}</span><b>${rs(hrs ? net / hrs : 0)}</b></div></div>
-  ${db.khata.length ? `<div class="list">${db.khata.map(k => { const p = paidOf(k), left = k.total - p, late = left > 0 && k.due < day(); return `<article class="item"><div class="between"><h2>${say(k.who)}</h2><span class="chip ${left <= 0 ? 'done' : late ? 'declined' : 'accepted'}">${left <= 0 ? t('clear') : late ? t('late') : t('due') + ' ' + showDate(k.due)}</span></div>
+  ${db.khata.length ? `<div class="list">${[...db.khata].sort((a, b) => khataRank(a) - khataRank(b)).map(k => { const p = paidOf(k), left = k.total - p, late = left > 0 && k.due < day(); return `<article class="item ${late ? 'late' : ''}"><div class="between"><h2>${say(k.who)}</h2><span class="chip ${left <= 0 ? 'done' : late ? 'declined' : 'accepted'}">${left <= 0 ? t('clear') : late ? t('late') : t('due') + ' ' + showDate(k.due)}</span></div>
     <p class="muted small">${t(k.kind)} · ${say(k.item)} · ${rs(k.hours ? (k.total - k.mat) / k.hours : 0)} ${t('perHour')}</p>
     <div class="prog" aria-hidden="true"><i style="width:${Math.min(100, p / k.total * 100)}%"></i></div><p class="small">${t('of', { a: rs(k.total), b: rs(p) })}</p>
     ${left > 0 ? `<div class="between"><b class="left">${t('owed')}: ${rs(left)}</b><div class="row"><button class="btn sm" data-act="pay" data-id="${k.id}">${t('addPay')}</button><button class="btn ghost sm" data-act="remind" data-id="${k.id}">${t('remind')}</button></div></div>` : ''}</article>`; }).join('')}</div>` : `<p class="empty-note">${t('noKhata')}</p>`}`;
