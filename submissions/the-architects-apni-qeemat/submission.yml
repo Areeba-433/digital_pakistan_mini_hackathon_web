@@ -16,4 +16,4 @@ features:
   - "Urdu and English switch on every screen"
 
 # Tools you used and what for, or "none"
-ai_tools: "Claude: brainstorming the idea, writing and testing code, and drafting Urdu and English text. The app itself has no AI in it."
+ai_tools: "Claude: brainstorming the idea, visual design, writing and testing code, and drafting Urdu and English text. The app itself has no AI in it."

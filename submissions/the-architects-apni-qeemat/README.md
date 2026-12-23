@@ -9,6 +9,9 @@
 - **Self-reliance:** she sets her own hourly rate. The app warns her about low prices but never blocks her. The middleman needs no account, so she does not need his permission to use it.
 - **Fair opportunity:** buyers order straight from the maker, and there is no commission.
 
+## Why it looks like this
+The design comes from phulkari, embroidery done by hand in Punjab: madder-red cloth and marigold silk. On her results, **green means fairly paid**. An hour that is not paid at her rate stays pale, so she can see the gap before reading a word.
+
 ## The problem
 Many women in Pakistan stitch and embroider at home and are paid per piece. They do not see what that means per hour, so it is hard to judge or negotiate a middleman's offer. They also have few direct buyers and often no clear record of money owed.
 
@@ -39,7 +42,7 @@ The app opens in Urdu. Press **English** at the top to switch.
 5. **Shop:** open "Phool embroidered suit" and send an order. Keep the code you get.
 6. **My work → Orders:** accept the order and enter an advance.
 7. **My work → Khata:** the order is already there. Add a payment and see the balance change.
-8. **Shop → Track my order:** enter the code to see the maker's answer.
+8. **Shop → Track my order:** enter the code to see the maker's answer on a Sent, Accepted, Completed timeline.
 
 **Reset demo** at the bottom of the page restores the sample data.
 
@@ -58,4 +61,4 @@ The app opens in Urdu. Press **English** at the top to switch.
 - Fonts: [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and [Noto Nastaliq Urdu](https://github.com/notofonts/nastaliq), both under the SIL Open Font License (copies in `app/fonts`).
 - Icons and product drawings were made for this project in code.
 - All shops, people and orders are made up. We use no quotes from the Quaid.
-- AI use: Claude helped with brainstorming, code, testing and text. The app has no AI in it.
+- AI use: Claude helped with brainstorming, visual design, code, testing and text. The app has no AI in it.
