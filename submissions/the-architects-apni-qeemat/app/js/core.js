@@ -52,30 +52,30 @@ const sizesFor = shape => shape === 'suit' ? ['S', 'M', 'L', 'XL', 'custom'] : [
 // How an order reaches the buyer. A rider only works inside the maker's city.
 const SHIPS = ['courier', 'rider', 'pickup'];
 const CITIES = ['Lahore', 'Multan', 'Karachi', 'Islamabad', 'Faisalabad', 'Peshawar', 'Quetta'];
-// Accounts live only in this browser. This quick scramble is used for the public demo PINs and for accounts made before PBKDF2 was added.
+// Accounts live only in this browser. This quick scramble is used for the public demo password and for accounts made before PBKDF2 was added.
 function scramble(pin, salt) {
   let h = 2166136261;
   for (let r = 0; r < 500; r++) for (const c of salt + pin) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   return h.toString(36);
 }
-const quickPin = pin => { const salt = uid(); return { salt, pin: scramble(pin, salt) }; };
-// PBKDF2: a slow, standard hash, so a copied PIN takes real work to guess. k is the number of rounds.
+const quickPass = pin => { const salt = uid(); return { salt, pin: scramble(pin, salt), k: 0 }; };
+// PBKDF2: a slow, standard hash, so a copied password takes real work to guess. k is the number of rounds.
 const ROUNDS = 600000, hex = a => Array.from(new Uint8Array(a), x => x.toString(16).padStart(2, '0')).join('');
 async function slowHash(pin, salt, k) {
   const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
   return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: k }, key, 256));
 }
 // Browsers offer crypto.subtle only on https, localhost and local files
-async function makePin(pin) {
-  if (!globalThis.crypto?.subtle) return quickPin(pin);
+async function hashPass(pin) {
+  if (!globalThis.crypto?.subtle) return quickPass(pin);
   const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
   return { salt, pin: await slowHash(pin, salt, ROUNDS), k: ROUNDS };
 }
-// Five wrong PINs lock that account for one minute, even after a reload
+// Five wrong passwords lock that account for one minute, even after a reload
 const TRIES = KEY + '-tries', LOCK = 60000;
 const triesOf = (all, id) => Object.hasOwn(all, id) ? all[id] : { n: 0 };
 const lockLeft = id => { const ms = (triesOf(store.get(TRIES, {}), id).until || 0) - Date.now(); return ms > 0 && ms <= LOCK ? Math.ceil(ms / 1000) : 0; };
-async function checkPin(u, pin) {
+async function checkPass(u, pin) {
   if (lockLeft(u.id)) return false;
   // Count the try before checking it, so quick repeated tries cannot slip through
   const all = store.get(TRIES, {}), n = triesOf(all, u.id).n + 1;
@@ -83,17 +83,21 @@ async function checkPin(u, pin) {
   store.set(TRIES, all);
   if ((u.k ? await slowHash(pin, u.salt, u.k) : scramble(pin, u.salt)) !== u.pin) return false;
   const now = store.get(TRIES, {}); delete now[u.id]; store.set(TRIES, now);
-  if (!u.k) await setPin(u.id, pin); // move older accounts to the stronger hash
+  if (!u.k) await setPass(u.id, pin, !!u.strong); // move older accounts to the stronger hash
   return true;
 }
-async function setPin(id, pin) { const c = await makePin(pin), u = db.users.find(x => x.id === id); if (!u) return false; const old = { ...u }; Object.assign(u, c); if (save()) return true; Object.assign(u, old); return false; }
+async function setPass(id, pin, strong = true) { const c = await hashPass(pin), u = db.users.find(x => x.id === id); if (!u) return false; const old = { ...u }; Object.assign(u, c, { strong }); if (save()) return true; Object.assign(u, old); return false; }
+// What makes a password strong enough. The saved hash keeps its old field name, pin.
+const RULES = { len: p => p.length >= 8, upper: p => /[A-Z]/.test(p), lower: p => /[a-z]/.test(p), num: p => /\d/.test(p), sym: p => /[^A-Za-z0-9\s]/.test(p) };
+const passProblem = (p, id) => !Object.values(RULES).every(ok => ok(p)) ? 'passBad' : id && p.toLowerCase().includes(id) ? 'passUser' : '';
+const DEMO_PASS = 'Apni@1234';
 const account = (id, role, name, secret, more) => ({ id, role, name, ...secret, ...more });
 const demoUsers = () => [
-  account('saima', 'maker', SELLERS.saima.name, quickPin('1234'), { city: 'Lahore' }),
-  account('hina', 'buyer', b('حنا (فرضی)', 'Hina (made up)'), quickPin('1234'), { contact: 'hina@example.com' })
+  account('saima', 'maker', SELLERS.saima.name, quickPass(DEMO_PASS), { strong: true, city: 'Lahore' }),
+  account('hina', 'buyer', b('حنا (فرضی)', 'Hina (made up)'), quickPass(DEMO_PASS), { strong: true, contact: 'hina@example.com' })
 ];
 const seed = () => ({
-  v: 2, users: demoUsers(),
+  v: 3, users: demoUsers(),
   products: [
     { id: 'p1', seller: 'saima', title: b('پھول کڑھائی سوٹ', 'Phool embroidered suit'), craft: 'embroidery', shape: 'suit', pal: 0, mat: 900, extra: 100, hours: 10, rate: 150, price: 2800, days: 7 },
     { id: 'p8', seller: 'noor', title: b('کاشی گری کا مرتبان', 'Painted pottery jar'), craft: 'utensils', shape: 'pot', pal: 2, mat: 400, extra: 150, hours: 6, rate: 160, price: 1650, days: 8 },
@@ -117,7 +121,9 @@ const seed = () => ({
 // Data saved before accounts existed gets the demo accounts added
 const load = () => { const d = store.get(KEY, null); if (!d) return seed(); if (!d.users) { d.users = demoUsers(); for (const o of d.orders) if (o.id === 'DEMO1') o.buyerId = 'hina'; }
   // Version 2 added utensils, handicrafts, jewellery and food
-  if (d.v !== 2) { d.products.push(...seed().products.filter(p => ['p7', 'p8', 'p9', 'p10', 'p11'].includes(p.id) && !d.products.some(x => x.id === p.id))); d.v = 2; }
+  if (!(d.v >= 2)) { d.products.push(...seed().products.filter(p => ['p7', 'p8', 'p9', 'p10', 'p11'].includes(p.id) && !d.products.some(x => x.id === p.id))); d.v = 2; }
+  // Version 3 replaced PINs with passwords, so the two demo accounts get the new demo password
+  if (d.v < 3) { for (const u of d.users) if (Object.hasOwn({ saima: 1, hina: 1 }, u.id) && !u.strong) { delete u.k; Object.assign(u, quickPass(DEMO_PASS), { strong: true }); } d.v = 3; }
   return d; };
 let db = load();
 const save = () => store.set(KEY, db);
@@ -214,6 +220,7 @@ function messageBox(text, head = 'msgH', { link = '', to = '', note = '' } = {})
   const d = dialog(`<h2>${t(head)}</h2><p>${t('msgP')}</p><textarea id="msg" lang="ur" dir="rtl" rows="9" aria-label="${t(head)}">${esc(text)}</textarea>
   ${link ? `<div class="linkbox">${icon('link')}<div><p>${t('linkT')}${local ? ` <b>${t('linkLocal')}</b>` : ''}</p><details><summary>${t('linkSee')}</summary><bdi>${esc(link)}</bdi></details></div></div>` : ''}${note ? `<p class="muted small">${t(note)}</p>` : ''}
   <div class="row"><a class="btn" id="wa" target="_blank" rel="noopener">${t('wa')}</a><button class="btn ghost" id="cp">${t('copy')}</button><button class="btn text" data-close>${t('close')}</button></div>`);
+  if (link) $('#msg', d).rows = 5;
   const m = $('#msg', d), full = () => m.value.trimEnd() + (link ? '\n' + link : ''), set = () => $('#wa', d).href = `https://wa.me/${to}?text=${encodeURIComponent(full())}`;
   m.oninput = set; set();
   $('#cp', d).onclick = async () => { try { await navigator.clipboard.writeText(full()); toast('copied'); } catch { const text = m.value; m.value = full(); m.select(); toast(document.execCommand('copy') ? 'copied' : 'copyFail'); m.value = text; } };
