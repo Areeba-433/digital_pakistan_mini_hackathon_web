@@ -29,7 +29,9 @@ An Urdu-first web app that follows one path:
 - **Supporting user:** families, students and small boutiques who want handmade things at a clear price.
 
 ## How to test it
-**Run it:** open `app/index.html` in a browser. There is nothing to install. To test offline mode too, run `python -m http.server 8000` inside `app` and open `http://localhost:8000`.
+**Live link:** https://areeba-433.github.io/digital_pakistan_mini_hackathon_web/
+
+**Run it on your own computer:** open `app/index.html` in a browser. There is nothing to install. To test offline mode too, run `python -m http.server 8000` inside `app` and open `http://localhost:8000`.
 
 **Demo logins** (or register your own account under **Log in**):
 
@@ -55,7 +57,7 @@ The app opens in Urdu. Press **English** at the top to switch.
 
 **Reset demo** at the bottom of the page restores the sample data.
 
-**Try it with two phones (needs a live link):**
+**Try it with two phones (use the live link):**
 1. Maker's phone: **My work → Products → Share**, and send the link to the buyer.
 2. Buyer's phone: open the link, order, then press **Send to the maker**.
 3. Maker's phone: open that link, log in and press **Add to my orders**. Accept it, then press **Tell the buyer**.
@@ -74,11 +76,11 @@ The app opens in Urdu. Press **English** at the top to switch.
 - **Fake links:** everything in a link is checked, limited and shown as plain text. Products opened from a link carry a warning to check the price.
 - **Photos:** only JPG, PNG and WebP are accepted. They are redrawn, which removes hidden location data.
 - **Order codes** are random and hard to guess.
-- `app/vercel.json` and `app/_headers` add security headers when the app is hosted on Vercel or Netlify.
+- `app/vercel.json` and `app/_headers` add security headers if the app is hosted on Vercel or Netlify. Our live link is on GitHub Pages, which does not use them, so there the page relies on its own Content Security Policy and frame check.
 
 **Limits:** no app is safe from every attack. Without a server, someone who can open the browser's developer tools can still read or change the saved data, including a shop's WhatsApp number. Please do not reuse a password from another account.
 
-**Built for slow internet:** the whole app is about 670 KB, including photos, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
+**Built for slow internet:** the whole app is about 670 KB, including photos, has no outside requests and works offline after the first visit. Photos are shrunk before saving.
 
 ## Credits
 - Plain HTML, CSS and JavaScript, with no libraries.
