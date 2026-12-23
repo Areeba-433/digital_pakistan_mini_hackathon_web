@@ -1,5 +1,5 @@
 @font-face{font-family:Bricolage;src:url(../fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
-@font-face{font-family:Nastaliq;src:url(../fonts/nastaliq.woff2) format("woff2");font-weight:400 700;font-display:swap}
+@font-face{font-family:Nastaliq;src:url(../fonts/nastaliq.woff2) format("woff2");font-weight:400 700;font-display:swap;size-adjust:112%}
 /* Madder cloth, marigold silk. Green is kept for one meaning: fairly paid. */
 :root{--wine:#5c0f2e;--wine2:#7a1a40;--green:#0c4a37;--green2:#13694c;--leaf:#e4f1ea;--tint:#f9eeea;--line:#e6d3cd;--ink:#2b1119;--soft:#705660;--paper:#fffcfa;--gold:#f2a93b;--madder:#c2261f;--blush:#fdeae6;--r:16px;--sh:0 1px 2px #5c0f2e12,0 10px 30px -12px #5c0f2e2e;--strip:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='24'%3E%3Cpath d='M12 2l6 10-6 10-6-10z' fill='%23f2a93b'/%3E%3Cpath d='M12 8l2.500 4-2.500 4-2.500-4z' fill='%235c0f2e'/%3E%3Cpath d='M36 5l4.500 7-4.500 7-4.500-7z' fill='%23e4577f'/%3E%3Cpath d='M24 8v8M20 12h8M0 8v8M-4 12h8M48 8v8M44 12h8' stroke='%23ffe3b0' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");--lh:1.55;--hl:1.12}
 *{box-sizing:border-box;margin:0}
@@ -119,7 +119,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .warn,.ok{padding:.6rem .9rem;border-radius:10px;margin:.9rem 0}.warn{background:var(--blush);color:#8c1b38}.ok{background:var(--leaf);color:var(--green2)}
 dialog{border:0;border-radius:var(--r);padding:0;width:min(560px,100% - 1.5rem);max-height:92dvh;margin:auto;color:var(--ink);line-height:var(--lh)}dialog::backdrop{background:#2a0514b8}
 .dlg{padding:clamp(1.2rem,4vw,1.9rem)}.dlg h2{margin-bottom:.5rem}.dlg .f,.dlg .grid{margin-top:.9rem}.dlg .grid .f{margin:0}.dlg .row{margin-top:1.25rem}
-textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:.8rem 1rem;margin-top:.8rem;resize:vertical;line-height:2.15;font-family:Nastaliq,Bricolage,serif}
+textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:.8rem 1rem;margin-top:.8rem;resize:vertical;font-size:1.12rem;line-height:2.3;font-family:Nastaliq,Bricolage,serif}
 .codebig{font:750 2.6rem/1.5 Bricolage,sans-serif;text-align:center;letter-spacing:.12em;color:var(--wine2);border:2px dashed var(--gold);border-radius:var(--r);margin-top:.8rem}
 .toast{position:fixed;inset-inline:0;bottom:6rem;margin:auto;width:fit-content;max-width:90vw;background:var(--ink);color:#fff;padding:.4rem 1.3rem;border-radius:10px;opacity:0;visibility:hidden;transform:translateY(8px);transition:.2s;z-index:30}.toast.on{opacity:1;visibility:visible;transform:none}
 .foot{border-top:1px solid var(--line);padding:1.1rem 0;color:var(--soft);font-size:.92rem}
@@ -195,3 +195,6 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:.8
 /* Delivery */
 .shipf{grid-column:1/-1}.shipf p{margin-top:.4rem}.seg input:disabled+span{opacity:.4;cursor:not-allowed}.sums.four{grid-template-columns:repeat(4,1fr)}#acc .muted{margin-top:.3rem}#acc .tot{margin-top:.9rem}
 @media(max-width:600px){.sums.four{grid-template-columns:1fr 1fr}.sums.four div:last-child{grid-column:auto;border-top:0}.sums.four div:nth-child(n+3){border-top:1px solid #ffffff26}.sums.four div:nth-child(3){border-inline-start:0}.steps{font-size:.82rem}}
+
+/* The link that travels with a message */
+.linkbox{display:flex;gap:.6rem;align-items:flex-start;background:var(--tint);border-radius:10px;padding:.6rem .9rem;margin-top:.7rem;font-size:.95rem}.linkbox .i{color:var(--wine2);margin-top:.3rem}.linkbox>div{min-width:0}.linkbox summary{cursor:pointer;color:var(--wine2);font-weight:600}.linkbox bdi{display:block;direction:ltr;text-align:left;font:400 .8rem/1.5 Bricolage,sans-serif;overflow-wrap:anywhere;max-height:7.5em;overflow:auto}

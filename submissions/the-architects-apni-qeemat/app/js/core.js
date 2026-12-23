@@ -23,7 +23,7 @@ const uid = () => Math.random().toString(36).slice(2, 7).toUpperCase();
 // A link can carry a product, an order or an answer to another phone. It sits after the #, so no server receives it.
 const pack = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const unpack = s => { try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); return o && typeof o === 'object' ? o : null; } catch { return null; } };
-const linkTo = (kind, o) => `${location.href.split('#')[0]}#/${kind}/${pack(o)}`;
+const linkTo = (kind, o) => `${location.href.split(/[?#]/)[0]}#/${kind}/${pack(o)}`;
 const cut = (s, n) => String(tx(s)).slice(0, n);
 const safeId = s => String(s ?? '').replace(/\W/g, '').slice(0, 12);
 const oneOf = (v, list) => list.includes(v) ? v : list[0];
@@ -143,7 +143,7 @@ const ICON = {
   check: '<path d="M4 5h16v14H4z"/><path d="M8 10h8M8 14h4"/>', price: '<path d="M12 3l8 6v12H4V9z"/><circle cx="12" cy="10" r="1.6"/><path d="M8.5 16h7"/>',
   shop: '<path d="M4 10v10h16V10M3 10l2-6h14l2 6zM10 20v-5h4v5"/>', mine: '<path d="M5 3h12a2 2 0 012 2v16H7a2 2 0 01-2-2zM9 8h6M9 12h6"/>',
   ask: '<path d="M4 5h16v11H10l-5 4v-4H4z"/><path d="M8 9h8M8 12h5"/>', tag: '<path d="M4 4h8l8 8-8 8-8-8z"/><circle cx="8.500" cy="8.500" r="1.4"/>', yes: '<path d="M4 8h16v12H4zM8 8a4 4 0 018 0"/><path d="M9 14l2 2 4-4"/>',
-  search: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>', lock: '<path d="M6 11h12v9H6zM9 11V8a3 3 0 016 0v3"/>', plus: '<path d="M12 5v14M5 12h14"/>'
+  link: '<path d="M10 14a4 4 0 005.700 0l3-3a4 4 0 00-5.700-5.700l-1 1M14 10a4 4 0 00-5.700 0l-3 3a4 4 0 005.700 5.700l1-1"/>', search: '<circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500L21 21"/>', lock: '<path d="M6 11h12v9H6zM9 11V8a3 3 0 016 0v3"/>', plus: '<path d="M12 5v14M5 12h14"/>'
 };
 const icon = k => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
 
@@ -208,10 +208,13 @@ function confirmBox(k, yes) {
   const d = dialog(`<h2>${t(k)}</h2><div class="row"><button class="btn" data-yes>${t('yes')}</button><button class="btn ghost" data-close>${t('no')}</button></div>`);
   $('[data-yes]', d).onclick = () => { closeDlg(); yes(); };
 }
-function messageBox(text, head = 'msgH') {
+// link: goes with the message but stays out of the text box. to: the WhatsApp number to open, if known. note: who will get it.
+function messageBox(text, head = 'msgH', { link = '', to = '', note = '' } = {}) {
+  const local = /^(localhost|127\.|\[::1\]|$)/.test(location.hostname);
   const d = dialog(`<h2>${t(head)}</h2><p>${t('msgP')}</p><textarea id="msg" lang="ur" dir="rtl" rows="9" aria-label="${t(head)}">${esc(text)}</textarea>
+  ${link ? `<div class="linkbox">${icon('link')}<div><p>${t('linkT')}${local ? ` <b>${t('linkLocal')}</b>` : ''}</p><details><summary>${t('linkSee')}</summary><bdi>${esc(link)}</bdi></details></div></div>` : ''}${note ? `<p class="muted small">${t(note)}</p>` : ''}
   <div class="row"><a class="btn" id="wa" target="_blank" rel="noopener">${t('wa')}</a><button class="btn ghost" id="cp">${t('copy')}</button><button class="btn text" data-close>${t('close')}</button></div>`);
-  const m = $('#msg', d), link = () => $('#wa', d).href = 'https://wa.me/?text=' + encodeURIComponent(m.value);
-  m.oninput = link; link();
-  $('#cp', d).onclick = async () => { try { await navigator.clipboard.writeText(m.value); toast('copied'); } catch { m.select(); toast(document.execCommand('copy') ? 'copied' : 'copyFail'); } };
+  const m = $('#msg', d), full = () => m.value.trimEnd() + (link ? '\n' + link : ''), set = () => $('#wa', d).href = `https://wa.me/${to}?text=${encodeURIComponent(full())}`;
+  m.oninput = set; set();
+  $('#cp', d).onclick = async () => { try { await navigator.clipboard.writeText(full()); toast('copied'); } catch { const text = m.value; m.value = full(); m.select(); toast(document.execCommand('copy') ? 'copied' : 'copyFail'); m.value = text; } };
 }

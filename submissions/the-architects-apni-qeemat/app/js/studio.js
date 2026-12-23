@@ -33,7 +33,7 @@ function tellBuyer(id) {
     sent: pickup ? 'آپ کا آرڈر تیار ہے، آپ لے سکتے ہیں۔' : `آپ کا آرڈر روانہ کر دیا گیا ہے۔${o.courier ? ` کوریئر: ${o.courier}۔` : ''}${o.track ? ` ٹریکنگ نمبر: ${o.track}` : ''}`,
     done: 'آپ کا آرڈر مکمل ہو گیا ہے۔ شکریہ!'
   }[o.status];
-  messageBox(`السلام علیکم!\n${ur(o.title)}: ${say}\nآرڈر دیکھیں:\n${linkTo('r', { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid })}`, 'tellH');
+  messageBox(`السلام علیکم!\n${ur(o.title)}: ${say}\nآرڈر دیکھیں:`, 'tellH', { link: linkTo('r', { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid }) });
 }
 // The buyer opens the maker's answer
 function receiveReply(code) {
