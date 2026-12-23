@@ -37,10 +37,13 @@ function productView(p) {
       ${field('name', 'name', { type: 'text', len: 40 })}${field('contact', 'contact', { type: 'text' })}
       <label class="f"><span>${t('size')}</span><span class="box"><select name="size">${['S', 'M', 'L', 'XL'].map(x => `<option>${x}</option>`).join('')}<option value="custom">${t('custom')}</option></select></span></label>
       ${field('qty', 'qty', { v: 1, min: 1, step: 1, max: 100 })}${field('by', 'by', { type: 'date', v: day(p.days + 5), attr: `min="${day(1)}"` })}${field('note', 'note', { type: 'text', len: 140, opt: 1 })}</div>
-      <div class="between"><p class="tot">${t('total')} <strong id="tot">${rs(p.price)}</strong></p><button class="btn">${t('send')}</button></div><p class="muted small">${t('cod')}</p></form></section>`;
+      <div class="between"><p class="tot">${t('total')} <strong id="tot">${rs(p.price)}</strong></p><button class="btn">${t('send')}</button></div><p class="muted small">${t('cod')}</p></form><button class="mini buy" id="buy" type="button"><b>${rs(p.price)}</b><span class="btn sm">${t('orderNow')}</span></button></section>`;
 }
 function bindProduct(p) {
   const f = $('#order'); if (!f) return;
+  const buy = $('#buy');
+  buy.onclick = () => f.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => buy.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top > 0), { rootMargin: '0px 0px -200px' }).observe(f);
   f.qty.oninput = () => $('#tot').innerHTML = rs(p.price * num(f.qty.value));
   f.onsubmit = e => {
     e.preventDefault();

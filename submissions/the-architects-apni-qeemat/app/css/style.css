@@ -158,3 +158,5 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:.8
 /* Money still owed is the loudest thing in the khata */
 .sums{overflow:hidden}.sums .due{background:var(--gold);color:var(--wine)}.sums .due span{color:var(--wine)}.sums .due b{color:var(--wine);font-size:clamp(1.4rem,4vw,1.9rem)}
 .item.late{border-inline-start:6px solid var(--madder)}.item .left{font-size:1.2rem}
+/* Price and order button stay in reach on phones */
+.order{scroll-margin:80px}.mini.buy b{color:var(--wine2);font-size:1.35rem}
