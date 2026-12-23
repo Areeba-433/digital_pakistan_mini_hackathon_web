@@ -13,8 +13,18 @@ function shopView() {
 }
 function bindShop() { $('#filter').onchange = e => { filter[e.target.name] = e.target.value; $('#goods').innerHTML = goodsHTML(); }; }
 
-function productView(id) {
-  const p = db.products.find(x => x.id === id);
+// A product opened from a shared link. Everything in a link is checked before use.
+function sharedProduct(code) {
+  const o = unpack(code); if (!o || !num(o.p) || !num(o.o)) return null;
+  const id = safeId(o.i);
+  return db.products.find(p => p.id === id && p.price === num(o.p)) || { id, seller: oneOf(o.s, Object.keys(SELLERS)), title: cut(o.t, 60), craft: oneOf(o.c, ['embroidery', 'stitching', 'mirror']), shape: oneOf(o.h, ['suit', 'dupatta', 'cushion', 'bag']), pal: num(o.a) % PAL.length | 0, mat: num(o.m), extra: num(o.e), hours: num(o.o), rate: num(o.r), price: num(o.p), days: num(o.d) || 7 };
+}
+const productLink = p => linkTo('s', { i: p.id, t: ur(p.title), s: p.seller, c: p.craft, h: p.shape, a: p.pal, m: p.mat, e: p.extra, o: p.hours, r: p.rate, p: p.price, d: p.days });
+const shareProduct = id => { const p = db.products.find(x => x.id === id); messageBox(`${ur(p.title)}\nقیمت: ${n2(p.price)} روپے۔ ہاتھ کا کام، ${h1(p.hours)} گھنٹے کی محنت۔\nقیمت کا پورا حساب دیکھیں اور آرڈر کریں:\n${productLink(p)}`, 'shareH'); };
+const orderLink = o => linkTo('o', { i: o.id, p: o.pid, t: ur(o.title), s: o.seller, b: cut(o.buyer, 40), c: o.contact, z: o.size, q: o.qty, d: o.by, n: cut(o.note, 140), a: o.total, m: o.mat, h: o.hours });
+const sendOrder = id => { const o = db.orders.find(x => x.id === id); messageBox(`السلام علیکم!\nمیں ${ur(o.title)} کا آرڈر دینا چاہتی/چاہتا ہوں۔ تعداد: ${o.qty}، کل: ${n2(o.total)} روپے۔\nآرڈر کھولیں:\n${orderLink(o)}`, 'orderMsgH'); };
+
+function productView(p) {
   if (!p) return `<section class="wrap page"><p class="empty-note">${t('none')}</p><a href="#/shop">${t('back')}</a></section>`;
   // If she priced below her full rate, show what is really left for labour
   const left = Math.max(0, p.price - p.mat - p.extra), labour = Math.min(left, p.hours * p.rate), s = SELLERS[p.seller];
@@ -29,8 +39,8 @@ function productView(id) {
       ${field('qty', 'qty', { v: 1, min: 1, step: 1, max: 100 })}${field('by', 'by', { type: 'date', v: day(p.days + 5), attr: `min="${day(1)}"` })}${field('note', 'note', { type: 'text', len: 140, opt: 1 })}</div>
       <div class="between"><p class="tot">${t('total')} <strong id="tot">${rs(p.price)}</strong></p><button class="btn">${t('send')}</button></div><p class="muted small">${t('cod')}</p></form></section>`;
 }
-function bindProduct(id) {
-  const p = db.products.find(x => x.id === id), f = $('#order'); if (!f) return;
+function bindProduct(p) {
+  const f = $('#order'); if (!f) return;
   f.qty.oninput = () => $('#tot').innerHTML = rs(p.price * num(f.qty.value));
   f.onsubmit = e => {
     e.preventDefault();
@@ -38,13 +48,13 @@ function bindProduct(id) {
     if (!d.get('name').trim() || !d.get('contact').trim()) return toast('need');
     db.orders.unshift({ id: code, pid: p.id, title: p.title, seller: p.seller, buyer: d.get('name').trim(), contact: d.get('contact').trim(), size: d.get('size'), qty: q, by: d.get('by'), note: d.get('note').trim(), status: 'new', total: p.price * q, mat: (p.mat + p.extra) * q, hours: p.hours * q });
     save();
-    dialog(`<h2>${t('sentH')}</h2><p>${t('sentP')}</p><p class="codebig"><bdi>${code}</bdi></p><div class="row"><button class="btn" data-go="#/track/${code}">${t('see')}</button><button class="btn ghost" data-go="#/shop">${t('back')}</button></div>`);
+    dialog(`<h2>${t('sentH')}</h2><p>${t('sentP')}</p><p class="codebig"><bdi>${code}</bdi></p><div class="row"><button class="btn" data-go="#/track/${code}">${t('see')}</button><button class="btn ghost" data-go="#/shop">${t('back')}</button></div><p class="hint">${t('toMakerP')}</p><button class="btn ghost full" data-act="send-order" data-id="${code}">${t('toMaker')}</button>`);
   };
 }
 const sizeText = s => s === 'custom' ? t('custom') : `<bdi>${esc(s)}</bdi>`;
 function trackView(code) {
   const o = code && db.orders.find(x => x.id === code.toUpperCase());
   return `<section class="wrap page narrow"><h1>${t('trackH')}</h1><form id="track" class="card inline">${field('code', 'code', { type: 'text', len: 8, v: code || '', attr: 'dir="ltr" autocomplete="off"' })}<button class="btn">${t('find')}</button></form>
-  ${o ? `<div class="tag plain"><p class="chip ${o.status}">${t('st_' + o.status)}</p><h2>${say(o.title)}</h2><ul class="facts"><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li></ul></div>` : code ? `<p class="empty-note">${t('notFound')}</p>` : ''}</section>`;
+  ${o ? `<div class="tag plain"><p class="chip ${o.status}">${t('st_' + o.status)}</p><h2>${say(o.title)}</h2><ul class="facts"><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li></ul>${o.status === 'new' ? `<button class="btn ghost sm" data-act="send-order" data-id="${esc(o.id)}">${t('toMaker')}</button>` : ''}</div>` : code ? `<p class="empty-note">${t('notFound')}</p>` : ''}</section>`;
 }
 function bindTrack() { $('#track').onsubmit = e => { e.preventDefault(); go('#/track/' + encodeURIComponent(e.target.code.value.trim().toUpperCase())); }; }

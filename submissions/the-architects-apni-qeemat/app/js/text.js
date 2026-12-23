@@ -39,6 +39,10 @@ const T = {
   sentH:['آرڈر بھیج دیا گیا','Order sent'], sentP:['یہ کوڈ محفوظ رکھیں۔ اس سے جواب دیکھ سکتے ہیں:','Keep this code. Use it to see the maker’s answer:'], see:['آرڈر دیکھیں','See my order'],
   trackH:['اپنا آرڈر دیکھیں','Track your order'], code:['آرڈر کوڈ','Order code'], find:['تلاش کریں','Find'], notFound:['اس کوڈ کا کوئی آرڈر نہیں ملا۔ کوڈ دوبارہ دیکھیں۔','No order has this code. Check it and try again.'],
   st_new:['جواب کا انتظار','Waiting for an answer'], st_accepted:['قبول ہو گیا، کام جاری ہے','Accepted, being made'], st_declined:['معذرت، قبول نہیں ہوا','Declined'], st_done:['مکمل','Completed'],
+  // links between two phones
+  toMaker:['بنانے والی کو بھیجیں','Send to the maker'], toMakerP:['بنانے والی دوسرے فون پر ہے؟ یہ آرڈر اسے واٹس ایپ پر بھیج دیں۔','Is the maker on another phone? Send her this order on WhatsApp.'],
+  share:['شیئر کریں','Share'], shareH:['اپنی چیز شیئر کریں','Share your product'], orderMsgH:['آرڈر کا پیغام','Your order message'], tell:['خریدار کو بتائیں','Tell the buyer'], tellH:['خریدار کے لیے پیغام','Message for the buyer'],
+  newOrder:['نیا آرڈر آیا ہے','A new order for you'], addOrder:['میرے آرڈر میں شامل کریں','Add to my orders'], have:['یہ آرڈر پہلے سے موجود ہے','You already have this order'], added:['آرڈر شامل ہو گیا','Order added'], badLink:['یہ لنک مکمل نہیں ہے۔ بھیجنے والے سے دوبارہ مانگیں۔','This link is incomplete. Ask the sender to send it again.'], gotReply:['بنانے والی کا جواب آ گیا','The maker has answered'],
   // studio
   loginH:['اپنے کام میں داخل ہوں','Log in to your work'], loginP:['صرف آپ اپنے آرڈر اور کھاتا دیکھ سکتی ہیں۔','Your orders and khata stay behind this login.'], user:['دکان کا نام','Shop name'], pin:['پن','PIN'], login:['داخل ہوں','Log in'], demoFill:['ڈیمو اکاؤنٹ: saima، پن 1234','Demo account: saima, PIN 1234'], badLogin:['نام یا پن درست نہیں۔ دوبارہ کوشش کریں۔','Wrong name or PIN. Try again.'], shared:['فون کسی اور کا ہے؟ کام کے بعد باہر نکلنا نہ بھولیں۔','Sharing a phone? Log out when you finish.'], logout:['باہر نکلیں','Log out'],
   hello:['خوش آمدید، صائمہ','Welcome, Saima'], orders:['آرڈر','Orders'], products:['چیزیں','Products'], khata:['کھاتا','Khata'],

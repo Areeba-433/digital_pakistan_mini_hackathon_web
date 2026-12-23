@@ -20,6 +20,15 @@ const day = (d = 0) => { const x = new Date(Date.now() + d * 864e5); return new 
 const showDate = d => `<bdi class="n">${esc(d.split('-').reverse().join('/'))}</bdi>`;
 const uid = () => Math.random().toString(36).slice(2, 7).toUpperCase();
 
+// A link can carry a product, an order or an answer to another phone. It sits after the #, so no server receives it.
+const pack = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const unpack = s => { try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); return o && typeof o === 'object' ? o : null; } catch { return null; } };
+const linkTo = (kind, o) => `${location.href.split('#')[0]}#/${kind}/${pack(o)}`;
+const cut = (s, n) => String(tx(s)).slice(0, n);
+const safeId = s => String(s ?? '').replace(/\W/g, '').slice(0, 12);
+const oneOf = (v, list) => list.includes(v) ? v : list[0];
+const ur = v => v && typeof v === 'object' ? v.ur : v;
+
 // The maths behind every screen
 const fairMin = c => c.mat + (c.extra || 0) + c.hours * c.rate;
 const realHourly = (price, c) => c.hours ? (price - c.mat - (c.extra || 0)) / c.hours : 0;
@@ -95,8 +104,8 @@ function confirmBox(k, yes) {
   const d = dialog(`<h2>${t(k)}</h2><div class="row"><button class="btn" data-yes>${t('yes')}</button><button class="btn ghost" data-close>${t('no')}</button></div>`);
   $('[data-yes]', d).onclick = () => { closeDlg(); yes(); };
 }
-function messageBox(text) {
-  const d = dialog(`<h2>${t('msgH')}</h2><p>${t('msgP')}</p><textarea id="msg" lang="ur" dir="rtl" rows="9" aria-label="${t('msgH')}">${esc(text)}</textarea>
+function messageBox(text, head = 'msgH') {
+  const d = dialog(`<h2>${t(head)}</h2><p>${t('msgP')}</p><textarea id="msg" lang="ur" dir="rtl" rows="9" aria-label="${t(head)}">${esc(text)}</textarea>
   <div class="row"><a class="btn" id="wa" target="_blank" rel="noopener">${t('wa')}</a><button class="btn ghost" id="cp">${t('copy')}</button><button class="btn text" data-close>${t('close')}</button></div>`);
   const m = $('#msg', d), link = () => $('#wa', d).href = 'https://wa.me/?text=' + encodeURIComponent(m.value);
   m.oninput = link; link();

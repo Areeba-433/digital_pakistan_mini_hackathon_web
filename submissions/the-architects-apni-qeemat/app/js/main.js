@@ -13,12 +13,15 @@ function chrome(page) {
 let last;
 function render() {
   const [page = '', a] = location.hash.replace(/^#\/?/, '').split('/').map(s => { try { return decodeURIComponent(s); } catch { return s; } });
-  const nav = { p: 'shop', track: 'shop' }[page] ?? page, m = $('#main'), tab = ['orders', 'products', 'khata'].includes(a) ? a : 'orders';
+  const nav = { p: 'shop', s: 'shop', r: 'shop', track: 'shop', o: 'mine' }[page] ?? page, m = $('#main'), tab = ['orders', 'products', 'khata'].includes(a) ? a : 'orders';
   if ($('#dlg').open) closeDlg();
   chrome(nav);
   if (page === 'price') { m.innerHTML = priceView(); bindPrice(); }
   else if (page === 'shop') { m.innerHTML = shopView(); bindShop(); }
-  else if (page === 'p') { m.innerHTML = productView(a); bindProduct(a); }
+  else if (page === 'p') { const p = db.products.find(x => x.id === a); m.innerHTML = productView(p); bindProduct(p); }
+  else if (page === 's') { const p = sharedProduct(a || ''); m.innerHTML = productView(p); bindProduct(p); }
+  else if (page === 'r') { m.innerHTML = receiveReply(a || ''); if ($('#track')) bindTrack(); }
+  else if (page === 'o') { if (session.on) m.innerHTML = incoming(a || ''); else { m.innerHTML = loginView(); bindLogin(); } }
   else if (page === 'track') { m.innerHTML = trackView(a); bindTrack(); }
   else if (page === 'mine') { if (session.on) { m.innerHTML = studioView(tab); $('#out').onclick = () => { session.set(false); go('#/'); }; } else { m.innerHTML = loginView(); bindLogin(); } }
   else { m.innerHTML = homeView(); bindHome(); }
@@ -35,7 +38,7 @@ const ACT = {
   accept: acceptOrder, decline: id => setOrder(id, 'declined', 'declined'), done: id => setOrder(id, 'done', 'completed'),
   add: () => newProduct(), edit: id => productForm(db.products.find(p => p.id === id)),
   del: id => confirmBox('delQ', () => { db.products = db.products.filter(p => p.id !== id); save(); toast('removed'); render(); }),
-  pay: addPayment, remind
+  pay: addPayment, remind, share: shareProduct, 'send-order': sendOrder, tell: tellBuyer, import: importOrder
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act],[data-close],[data-go],#lang,#reset,#skip'); if (!el) return;

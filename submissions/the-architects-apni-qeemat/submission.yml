@@ -11,7 +11,7 @@ features:
   - "Fair price calculator: adds materials, other costs, labour hours and profit"
   - "Counter-offer message: a polite Urdu reply she can edit, copy or open in WhatsApp"
   - "Shop and product page: photo and price breakdown, never her phone number or address"
-  - "Direct orders: buyer requests size, quantity and date; she accepts or declines; buyer tracks it with a code"
+  - "Direct orders: buyer requests size, quantity and date; she accepts or declines; buyer tracks it with a code. WhatsApp links carry orders between two phones"
   - "Simple khata: accepted orders and offers are saved, with payments received and still owed"
   - "Urdu and English switch on every screen"
 

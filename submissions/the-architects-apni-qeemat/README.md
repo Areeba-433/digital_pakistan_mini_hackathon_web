@@ -43,7 +43,13 @@ The app opens in Urdu. Press **English** at the top to switch.
 
 **Reset demo** at the bottom of the page restores the sample data.
 
-**Good to know:** this is a prototype. Data is saved in the browser, so test the buyer and the maker in the same browser. The demo login keeps the screens separate but is not real security. The next step is a shared online database with proper accounts.
+**Try it with two phones (needs a live link):**
+1. Maker's phone: **My work → Products → Share**, and send the link to the buyer.
+2. Buyer's phone: open the link, order, then press **Send to the maker**.
+3. Maker's phone: open that link, log in and press **Add to my orders**. Accept it, then press **Tell the buyer**.
+4. Buyer's phone: open the reply link to see the new status.
+
+**Good to know:** this is a prototype with no server. Data is saved in each browser, and links carry a product, order or reply to another phone. A shared link shows a drawing instead of the maker's own photo. An order link contains the buyer's contact, so it should go only to the maker. The demo login keeps the screens separate but is not real security. The next step is a shared online database with proper accounts.
 
 **Built for slow internet:** the whole app is about 300 KB, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
 

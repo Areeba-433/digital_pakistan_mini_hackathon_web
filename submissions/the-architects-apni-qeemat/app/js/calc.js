@@ -24,6 +24,8 @@ function resultHTML() {
     <button class="btn ${state === 'good' ? '' : 'ghost'}" data-act="sell">${t('sellDirect')}</button>
     <button class="btn text" data-act="take">${t('takeOffer')}</button></div>`;
 }
+// On a phone the answer stays in view while she types
+const miniHTML = () => { if (!calc.offer || !calc.hours) return ''; const h = realHourly(calc.offer, cost()); return `<span>${t('youEarn')}</span><b class="${h < calc.rate ? 'bad' : ''}">${rs(h)} <small>${t('perHour')}</small></b>`; };
 function homeView() {
   return `<section class="hero"><div class="wrap">
     <div class="intro"><h1>${t('h1')}</h1><p>${t('sub')}</p></div>
@@ -40,7 +42,7 @@ function homeView() {
         </div>
       </form>
       <div id="result" aria-live="polite">${resultHTML()}</div>
-    </div></div></section>
+    </div></div><button class="mini" id="mini" type="button">${miniHTML()}</button></section>
   <section class="wrap why"><h2>${t('whyH')}</h2><p class="muted">${t('whyP')}</p>
     <dl>${[1, 2, 3].map(i => `<div><dt>${t('w' + i)}</dt><dd>${t('w' + i + 't')}</dd></div>`).join('')}</dl></section>
   <section class="wrap"><div class="between"><h2>${t('fromShop')}</h2><a href="#/shop">${t('seeAll')}</a></div><div class="goods peek">${db.products.slice(0, 3).map(productCard).join('')}</div></section>`;
@@ -54,8 +56,11 @@ function bindHome() {
     if (own !== calc.own) { f.mat.disabled = !own; f.mat.closest('.f').classList.toggle('off', !own); }
     Object.assign(calc, { item: d.get('item'), offer: num(d.get('offer')), hours: num(d.get('hours')), rate: num(d.get('rate')), own, touched: true });
     if (!f.mat.disabled) calc.mat = num(f.mat.value);
-    saveCalc(); $('.ex', f)?.remove(); $('#result').innerHTML = resultHTML();
+    saveCalc(); $('.ex', f)?.remove(); $('#result').innerHTML = resultHTML(); $('#mini').innerHTML = miniHTML();
   };
+  const mini = $('#mini'), res = $('#result');
+  mini.onclick = () => res.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block: 'center' });
+  if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => mini.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top > 0), { rootMargin: '0px 0px -240px' }).observe(res);
 }
 function askMessage() {
   const c = cost();

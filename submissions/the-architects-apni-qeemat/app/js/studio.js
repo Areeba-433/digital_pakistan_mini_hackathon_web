@@ -13,11 +13,35 @@ function studioView(tab = 'orders') {
   <nav class="sub">${['orders', 'products', 'khata'].map(k => `<a href="#/mine/${k}" ${k === tab ? 'aria-current="page"' : ''}>${t(k)}${k === 'orders' && fresh ? ` <em class="n">${fresh}</em>` : ''}</a>`).join('')}</nav>
   ${{ orders: ordersHTML, products: productsHTML, khata: khataHTML }[tab]()}</section>`;
 }
+// An order that arrived by link from the buyer's phone
+function incoming(code) {
+  const x = unpack(code), id = safeId(x?.i), known = db.orders.find(o => o.id === id);
+  if (!x || !id || !num(x.q) || !num(x.h) || !/^\d{4}-\d\d-\d\d$/.test(x.d)) return `<section class="wrap page narrow"><p class="empty-note">${t('badLink')}</p></section>`;
+  // Use her own saved price and hours when we know the product, not the numbers in the link
+  const p = db.products.find(p => p.id === x.p), q = Math.max(1, Math.round(num(x.q)));
+  const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: 'saima', buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, ['M', 'S', 'L', 'XL', 'custom']), qty: q, by: x.d, note: cut(x.n, 140), status: 'new', total: p ? p.price * q : num(x.a), mat: p ? (p.mat + p.extra) * q : num(x.m), hours: p ? p.hours * q : num(x.h) };
+  incoming.order = o;
+  return `<section class="wrap page narrow"><h1>${t('newOrder')}</h1><div class="tag plain"><h2>${say(o.title)}</h2>${orderFacts(o)}${tx(o.note) ? `<p class="small">${say(o.note)}</p>` : ''}</div>
+  ${known ? `<p class="ok">${t('have')}</p><a class="btn full" href="#/mine/orders">${t('orders')}</a>` : `<button class="btn full" data-act="import">${t('addOrder')}</button>`}</section>`;
+}
+function importOrder() { const o = incoming.order; if (!db.orders.some(x => x.id === o.id)) { db.orders.unshift(o); save(); toast('added'); } go('#/mine/orders'); }
+function tellBuyer(id) {
+  const o = db.orders.find(x => x.id === id), say = { accepted: 'آپ کا آرڈر قبول ہو گیا ہے۔ کام شروع ہے۔', declined: 'معذرت، میں یہ آرڈر ابھی نہیں لے سکتی۔', done: 'آپ کا آرڈر تیار ہے۔' }[o.status];
+  messageBox(`السلام علیکم!\n${ur(o.title)}: ${say}\nآرڈر دیکھیں:\n${linkTo('r', { i: o.id, s: o.status })}`, 'tellH');
+}
+// The buyer opens the maker's answer
+function receiveReply(code) {
+  const x = unpack(code), o = x && db.orders.find(o => o.id === safeId(x.i));
+  if (!o || !['accepted', 'declined', 'done'].includes(x.s)) return `<section class="wrap page narrow"><p class="empty-note">${t(x ? 'notFound' : 'badLink')}</p></section>`;
+  if (o.status !== x.s) { o.status = x.s; save(); }
+  toast('gotReply'); return trackView(o.id);
+}
+const orderFacts = o => `<ul class="facts"><li><span>${t('buyer')}</span><b>${say(o.buyer)}</b></li><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li><li><span>${t('perHour')}</span><b>${rs((o.total - o.mat) / o.hours)}</b></li></ul>`;
 const rank = { new: 0, accepted: 1, done: 2, declined: 3 };
 const ordersHTML = () => { const l = mineOrders().sort((a, b) => rank[a.status] - rank[b.status]); return l.length ? `<div class="list">${l.map(o => `<article class="item"><div class="between"><h2>${say(o.title)}</h2><span class="chip ${o.status}">${t('st_' + o.status)}</span></div>
-  <ul class="facts"><li><span>${t('buyer')}</span><b>${say(o.buyer)}</b></li><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li><li><span>${t('perHour')}</span><b>${rs((o.total - o.mat) / o.hours)}</b></li></ul>
+  ${orderFacts(o)}
   <p class="muted small"><bdi>${esc(o.contact)}</bdi>${tx(o.note) ? ` · ${say(o.note)}` : ''}</p>
-  ${o.status === 'new' ? `<div class="row"><button class="btn sm" data-act="accept" data-id="${o.id}">${t('accept')}</button><button class="btn ghost sm" data-act="decline" data-id="${o.id}">${t('decline')}</button></div>` : o.status === 'accepted' ? `<button class="btn ghost sm" data-act="done" data-id="${o.id}">${t('done')}</button>` : ''}</article>`).join('')}</div>` : `<p class="empty-note">${t('noOrders')}</p>`; };
+  ${o.status === 'new' ? `<div class="row"><button class="btn sm" data-act="accept" data-id="${o.id}">${t('accept')}</button><button class="btn ghost sm" data-act="decline" data-id="${o.id}">${t('decline')}</button></div>` : `<div class="row">${o.status === 'accepted' ? `<button class="btn sm" data-act="done" data-id="${o.id}">${t('done')}</button>` : ''}<button class="btn ghost sm" data-act="tell" data-id="${o.id}">${t('tell')}</button></div>`}</article>`).join('')}</div>` : `<p class="empty-note">${t('noOrders')}</p>`; };
 function acceptOrder(id) {
   const o = db.orders.find(x => x.id === id);
   const d = dialog(`<h2>${t('acceptH')}</h2><p>${t('acceptP')}</p><form id="acc">${field('adv', 'advance', { v: 0, unit: 'rs', max: o.total })}<div class="row"><button class="btn">${t('accept')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
@@ -28,7 +52,7 @@ function acceptOrder(id) {
     save(); closeDlg(); toast('accepted'); go('#/mine/khata');
   };
 }
-const productsHTML = () => { const l = db.products.filter(p => p.seller === 'saima'); return `<button class="btn" data-act="add">${icon('plus')}${t('addP')}</button>${l.length ? `<div class="list">${l.map(p => `<article class="item pi"><span class="pic">${art(p)}</span><div><h2>${say(p.title)}</h2><p><b>${rs(p.price)}</b></p><p class="muted small">${rs(realHourly(p.price, p))} ${t('perHour')}</p></div><div class="row"><button class="btn ghost sm" data-act="edit" data-id="${p.id}">${t('edit')}</button><button class="btn text sm" data-act="del" data-id="${p.id}">${t('del')}</button></div></article>`).join('')}</div>` : `<p class="empty-note">${t('noProducts')}</p>`}`; };
+const productsHTML = () => { const l = db.products.filter(p => p.seller === 'saima'); return `<button class="btn" data-act="add">${icon('plus')}${t('addP')}</button>${l.length ? `<div class="list">${l.map(p => `<article class="item pi"><span class="pic">${art(p)}</span><div><h2>${say(p.title)}</h2><p><b>${rs(p.price)}</b></p><p class="muted small">${rs(realHourly(p.price, p))} ${t('perHour')}</p></div><div class="row"><button class="btn sm" data-act="share" data-id="${p.id}">${t('share')}</button><button class="btn ghost sm" data-act="edit" data-id="${p.id}">${t('edit')}</button><button class="btn text sm" data-act="del" data-id="${p.id}">${t('del')}</button></div></article>`).join('')}</div>` : `<p class="empty-note">${t('noProducts')}</p>`}`; };
 
 function productForm(p, isNew) {
   let photo = p.photo;
@@ -81,6 +105,6 @@ function addPayment(id) {
   $('#pay', d).onsubmit = e => { e.preventDefault(); const a = num(e.target.amt.value); if (!a || a > left) return $('.err', d).textContent = t(a ? 'tooMuch' : 'need'); k.pays.push({ amt: a, on: day() }); save(); closeDlg(); toast('payAdded'); render(); };
 }
 function remind(id) {
-  const k = db.khata.find(x => x.id === id), left = k.total - paidOf(k), ur = v => typeof v === 'object' ? v.ur : v;
+  const k = db.khata.find(x => x.id === id), left = k.total - paidOf(k);
   messageBox(`السلام علیکم!\n${ur(k.item)} کے ${n2(k.total)} روپے میں سے ${n2(paidOf(k))} روپے مل چکے ہیں اور ${n2(left)} روپے باقی ہیں۔\nبراہِ کرم بقایا رقم جلد ادا کر دیں۔ شکریہ`);
 }
