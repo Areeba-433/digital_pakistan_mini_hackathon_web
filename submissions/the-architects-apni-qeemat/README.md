@@ -33,10 +33,10 @@ An Urdu-first web app that follows one path:
 
 **Demo logins** (or register your own account under **Log in**):
 
-| Role | Username | PIN | What you see |
+| Role | Username | Password | What you see |
 |---|---|---|---|
-| Business owner | `saima` | `1234` | Orders, products and khata |
-| Buyer | `hina` | `1234` | Her own orders, their status and what is left to pay |
+| Business owner | `saima` | `Apni@1234` | Orders, products and khata |
+| Buyer | `hina` | `Apni@1234` | Her own orders, their status and what is left to pay |
 
 Checking an offer and browsing the shop need no account.
 
@@ -59,16 +59,17 @@ The app opens in Urdu. Press **English** at the top to switch.
 3. Maker's phone: open that link, log in and press **Add to my orders**. Accept it, then press **Tell the buyer**.
 4. Buyer's phone: open the reply link to see the new status.
 
-**Good to know:** this is a prototype with no server. Data is saved in each browser, and links carry a product, order or reply to another phone. A shared link shows a drawing instead of the maker's own photo. An order link contains the buyer's contact and city, so it should go only to the maker. The shop list shows the sample shops and the owners registered in the same browser. We do not deliver: the maker books a courier or rider herself, or agrees a safe public place, and the buyer sends the full address in their private chat. Accounts are also saved only in that browser. The next step is a shared online database with proper accounts.
+**Good to know:** this is a prototype with no server. Data is saved in each browser, and links carry a product, order or reply to another phone. A shared link shows a drawing instead of the maker's own photo. An order link contains the buyer's contact and city, so it should go only to the maker. Owners register a business WhatsApp number. It is not shown in the shop; WhatsApp opens the shop's chat only after a buyer places an order on the same browser. We leave it out of shared product links, so there the buyer picks the chat the link came from. Sample shops have no number. The shop list shows the sample shops and the owners registered in the same browser. We do not deliver: the maker books a courier or rider herself, or agrees a safe public place, and the buyer sends the full address in their private chat. Accounts are also saved only in that browser. The next step is a shared online database with proper accounts.
 
 **Security, made for shared phones:**
-- Five wrong PINs lock that account for one minute, even after a reload.
+- Registration needs a strong password: at least 8 characters with a capital letter, a small letter, a number and a symbol. A list ticks off each rule.
+- Five wrong passwords lock that account for one minute, even after a reload.
 - After 5 minutes without use, the app logs out by itself. It also logs out when the tab closes.
-- PINs are stored as PBKDF2 hashes with a random salt, never as plain numbers. Demo PINs are public and are upgraded at first login.
-- Owners and buyers can change their PIN, and must enter the current one first.
+- Passwords are stored as PBKDF2 hashes with a random salt, never as plain text. The demo password is public.
+- Owners and buyers can change their password, and must enter the current one first.
 - The page runs only its own scripts (Content Security Policy).
 
-**Limits:** without a server, someone who can open the browser's developer tools can still read or change the saved data, and a 4-digit PIN is short. Please do not use an important PIN.
+**Limits:** without a server, someone who can open the browser's developer tools can still read or change the saved data, including a shop's WhatsApp number. Please do not reuse a password from another account.
 
 **Built for slow internet:** the whole app is about 630 KB, including photos, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
 
