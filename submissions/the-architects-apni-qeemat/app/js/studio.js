@@ -56,6 +56,7 @@ function productForm(p, isNew) {
   let photo = p.photo;
   const d = dialog(`<h2>${t(isNew ? 'addP' : 'editP')}</h2><form id="pf">${field('title', 'title', { type: 'text', v: tx(p.title) })}<div class="grid">
     ${pick('shape', 'what', ITEMS, p.shape)}${pick('craft', 'craft', CRAFTS, p.craft)}
+    <div class="grid own">${field('what', 'whatOwn', { type: 'text', len: 40, v: p.what, attr: `placeholder="${t('whatEg')}"` })}${field('kind', 'kindOwn', { type: 'text', len: 40, v: p.kind, attr: `placeholder="${t('kindEg')}"` })}</div>
     ${field('mat', 'matCost', { v: p.mat, unit: 'rs' })}${field('extra', 'extraS', { v: p.extra, unit: 'rs' })}${field('hours', 'hoursS', { v: p.hours, unit: 'hrs', min: 0.25, max: 500 })}${field('rate', 'rateS', { v: p.rate, unit: 'rs', min: 1 })}
     ${field('price', 'price', { v: p.price, unit: 'rs', min: 1 })}${field('days', 'daysL', { v: p.days, min: 1, step: 1, max: 120 })}</div>
     <p id="pw" aria-live="polite"></p>
@@ -64,12 +65,22 @@ function productForm(p, isNew) {
   const f = $('#pf', d), read = () => ({ mat: num(f.mat.value), extra: num(f.extra.value), hours: num(f.hours.value), rate: num(f.rate.value), price: num(f.price.value) });
   const warn = () => { const v = read(), h = realHourly(v.price, v), low = h < v.rate; $('#pw', d).className = low ? 'warn' : 'ok'; $('#pw', d).innerHTML = v.hours ? t(h <= 0 ? 'warnLoss' : low ? 'warnP' : 'okP', { x: rs(h), y: rs(Math.ceil(fairMin(v))) }) : ''; };
   f.oninput = warn; warn();
-  f.shape.onchange = () => f.craft.value = CRAFT_OF[f.shape.value];
+  // "Something else" opens boxes where she types her own item and craft
+  const own = () => { for (const [box, on] of [[f.what, f.shape.value === 'thing'], [f.kind, f.craft.value === 'otherCraft']]) { box.disabled = !on; box.closest('.f').hidden = !on; } $('.own', f).hidden = f.what.disabled && f.kind.disabled; };
+  // A new product's name follows the item until she writes her own name
+  const name = f.elements.title, auto = () => f.shape.value === 'thing' ? f.what.value : tx(itemName(f.shape.value));
+  let follow = isNew;
+  name.oninput = () => follow = false;
+  const rename = () => { if (follow) name.value = auto(); };
+  f.shape.onchange = () => { f.craft.value = CRAFT_OF[f.shape.value]; own(); rename(); };
+  f.craft.onchange = own; f.what.oninput = rename;
+  own(); rename();
   f.photo.onchange = async () => { const file = f.photo.files[0]; if (!file) return; try { photo = await shrink(file); } catch { f.photo.value = ''; toast('badPhoto'); } };
   f.onsubmit = e => {
-    e.preventDefault(); const name = f.elements.title.value.trim(); if (!name) return toast('need');
+    e.preventDefault(); const text = i => i.disabled ? '' : i.value.trim(), name = f.elements.title.value.trim(), what = text(f.what), kind = text(f.kind);
+    if (!name || (!f.what.disabled && !what) || (!f.kind.disabled && !kind)) return toast('need');
     const before = JSON.stringify(db), title = name === tx(p.title) ? p.title : name;
-    const next = { ...p, ...read(), title, shape: f.shape.value, craft: f.craft.value, days: num(f.days.value), photo };
+    const next = { ...p, ...read(), title, shape: f.shape.value, craft: f.craft.value, what, kind, days: num(f.days.value), photo };
     if (isNew) db.products.unshift(next); else db.products[db.products.findIndex(x => x.id === p.id)] = next;
     if (!save()) { db = JSON.parse(before); return toast('full'); }
     closeDlg(); toast('saved'); location.hash === '#/mine/products' ? render() : go('#/mine/products');

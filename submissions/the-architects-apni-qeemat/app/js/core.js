@@ -42,8 +42,10 @@ const SELLERS = {
   ammi: { name: b('امی کا کچن', 'Ammi’s Kitchen'), city: 'Faisalabad' }
 };
 // What she makes, and the craft each item usually belongs to
-const CRAFT_OF = { suit: 'embroidery', dupatta: 'embroidery', cushion: 'embroidery', bag: 'embroidery', pot: 'utensils', basket: 'handicraft', jewellery: 'jewellery', food: 'food', thing: 'handicraft' };
-const ITEMS = Object.keys(CRAFT_OF), CRAFTS = ['embroidery', 'stitching', 'mirror', 'utensils', 'handicraft', 'jewellery', 'food'];
+const CRAFT_OF = { suit: 'embroidery', dupatta: 'embroidery', cushion: 'embroidery', bag: 'embroidery', pot: 'utensils', basket: 'handicraft', jewellery: 'jewellery', food: 'food', thing: 'otherCraft' };
+const ITEMS = Object.keys(CRAFT_OF), CRAFTS = ['embroidery', 'stitching', 'mirror', 'utensils', 'handicraft', 'jewellery', 'food', 'otherCraft'];
+// Her own words, when nothing in the craft list fits
+const craftName = p => p.craft === 'otherCraft' && p.kind ? say(p.kind) : t(p.craft);
 const itemName = k => k === 'thing' ? { ur: 'چیز', en: 'Item' } : { ur: T[k][0], en: T[k][1] };
 // Only clothes come in S to XL
 const sizesFor = shape => shape === 'suit' ? ['S', 'M', 'L', 'XL', 'custom'] : ['std', 'custom'];

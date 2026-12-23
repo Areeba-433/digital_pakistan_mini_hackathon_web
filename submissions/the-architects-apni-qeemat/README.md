@@ -45,7 +45,7 @@ The app opens in Urdu. Press **English** at the top to switch.
 1. **Check offer:** the Rs 500 example is already filled in. Change the numbers, or choose "Middleman" for who pays for materials.
 2. Press **Ask for a better price** to see the Urdu reply. The app never sends it for you.
 3. **Fair price:** change the hours, rate and profit, then press **List it at this price** and log in or register as a business owner.
-4. In the product form, type a very low price to see the warning.
+4. In the product form, type a very low price to see the warning. Choose **Something else** to type your own item and craft.
 5. **Shop:** filter by craft, such as Utensils or Handicrafts. Then open "Phool embroidered suit" and send an order. Keep the code you get.
 6. Log in as `saima`. **My work → Orders:** accept the order and enter an advance.
 7. **My work → Khata:** the order is already there. Add a payment and see the balance change.

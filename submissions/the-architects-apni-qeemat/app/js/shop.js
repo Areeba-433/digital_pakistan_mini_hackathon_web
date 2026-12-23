@@ -17,9 +17,9 @@ function bindShop() { $('#filter').onchange = e => { filter[e.target.name] = e.t
 function sharedProduct(code) {
   const o = unpack(code); if (!o || !num(o.p) || !num(o.o)) return null;
   const id = safeId(o.i);
-  return db.products.find(p => p.id === id && p.price === num(o.p)) || { id, seller: safeId(o.s), ...(Object.hasOwn(SELLERS, safeId(o.s)) ? {} : { sn: cut(o.n, 40) || 'Maker', sy: oneOf(o.y, CITIES) }), title: cut(o.t, 60), craft: oneOf(o.c, CRAFTS), shape: oneOf(o.h, ITEMS), pal: num(o.a) % PAL.length | 0, mat: num(o.m), extra: num(o.e), hours: num(o.o), rate: num(o.r), price: num(o.p), days: num(o.d) || 7 };
+  return db.products.find(p => p.id === id && p.price === num(o.p)) || { id, seller: safeId(o.s), ...(Object.hasOwn(SELLERS, safeId(o.s)) ? {} : { sn: cut(o.n, 40) || 'Maker', sy: oneOf(o.y, CITIES) }), title: cut(o.t, 60), craft: oneOf(o.c, CRAFTS), shape: oneOf(o.h, ITEMS), what: cut(o.w, 40), kind: cut(o.k, 40), pal: num(o.a) % PAL.length | 0, mat: num(o.m), extra: num(o.e), hours: num(o.o), rate: num(o.r), price: num(o.p), days: num(o.d) || 7 };
 }
-const productLink = p => linkTo('s', { n: ur(sellerOf(p).name), y: sellerOf(p).city, i: p.id, t: ur(p.title), s: p.seller, c: p.craft, h: p.shape, a: p.pal, o: p.hours, p: p.price, d: p.days });
+const productLink = p => linkTo('s', { n: ur(sellerOf(p).name), y: sellerOf(p).city, i: p.id, t: ur(p.title), s: p.seller, c: p.craft, h: p.shape, w: p.what, k: p.kind, a: p.pal, o: p.hours, p: p.price, d: p.days });
 const shareProduct = id => { const p = db.products.find(x => x.id === id); messageBox(`${ur(p.title)}\nقیمت: ${n2(p.price)} روپے۔ ہاتھ کا کام، ${h1(p.hours)} گھنٹے کی محنت۔\nتصویر دیکھیں اور آرڈر کریں:\n${productLink(p)}`, 'shareH'); };
 const orderLink = o => linkTo('o', { i: o.id, p: o.pid, t: ur(o.title), s: o.seller, b: cut(o.buyer, 40), c: o.contact, z: o.size, q: o.qty, d: o.by, n: cut(o.note, 140), a: o.total, h: o.hours });
 const sendOrder = id => { const o = db.orders.find(x => x.id === id); messageBox(`السلام علیکم!\nمیں ${ur(o.title)} کا آرڈر دینا چاہتی/چاہتا ہوں۔ تعداد: ${o.qty}، کل: ${n2(o.total)} روپے۔\nآرڈر کھولیں:\n${orderLink(o)}`, 'orderMsgH'); };
@@ -32,7 +32,7 @@ function productView(p) {
   const left = Math.max(0, p.price - p.mat - p.extra), labour = Math.min(left, p.hours * p.rate), s = sellerOf(p), me = session.buyer ? session.user : null;
   return `<section class="wrap page"><a class="backl" href="#/shop">${t('back')}</a><div class="prod">
     <div><div class="pic big-pic">${art(p)}</div>${photoCredit(p)}</div>
-    <div><h1>${say(p.title)}</h1><p class="muted">${say(s.name)}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${t(p.craft)}</p><p class="pp">${rs(p.price)}</p><p class="muted">${t('days', { n: p.days })}</p>
+    <div><h1>${say(p.title)}</h1><p class="muted">${say(s.name)}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${p.what && p.what !== tx(p.title) ? say(p.what) + ' · ' : ''}${craftName(p)}</p><p class="pp">${rs(p.price)}</p><p class="muted">${t('days', { n: p.days })}</p>
       ${owner ? `<div class="tag plain"><p class="lead">${t('where')}</p>${bar([[t('matCost'), p.mat, 'm'], [t('extraS'), p.extra, 'x'], [t('work', { h: h1(p.hours) }), labour, 'l'], [t('profit'), left - labour, 'p']])}<p class="count">${t('maker', { p: Math.round(left / p.price * 100) })}</p></div>` : `<div class="tag plain"><p class="lead">${t('byHand', { h: h1(p.hours) })}</p>${stitches(p.hours, 0).replace('stitches', 'stitches gold')}<p class="count">${t(['embroidery', 'stitching', 'mirror'].includes(p.craft) ? 'oneStitch' : 'oneBar')} ${t('direct')}</p></div>`}
       <p class="safe">${icon('lock')}<span>${t('privacy')}</span></p></div></div>
     <form id="order" class="card order"><h2>${t('orderH')}</h2><div class="grid">
