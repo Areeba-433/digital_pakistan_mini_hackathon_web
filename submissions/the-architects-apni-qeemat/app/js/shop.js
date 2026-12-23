@@ -1,6 +1,6 @@
 // Public shop, product page, order request and order tracking
 let filter = { craft: 'all', city: 'allCities' };
-const productCard = p => `<a class="good" href="#/p/${esc(p.id)}"><span class="pic">${art(p)}</span><span class="gt">${say(p.title)}</span><span class="gs">${say(SELLERS[p.seller].name)}${lang === 'ur' ? '،' : ','} ${t(SELLERS[p.seller].city)}</span><b>${rs(p.price)}</b></a>`;
+const productCard = p => `<a class="good" href="#/p/${esc(p.id)}"><span class="pic">${art(p)}<span class="by">${t('byHand', { h: h1(p.hours) })}</span></span><span class="gt">${say(p.title)}</span><span class="gs">${say(SELLERS[p.seller].name)}${lang === 'ur' ? '،' : ','} ${t(SELLERS[p.seller].city)}</span><b>${rs(p.price)}</b><span class="gs">${t('days', { n: p.days })}</span></a>`;
 function goodsHTML() {
   const list = db.products.filter(p => (filter.craft === 'all' || p.craft === filter.craft) && (filter.city === 'allCities' || SELLERS[p.seller].city === filter.city));
   return list.length ? list.map(productCard).join('') : `<p class="empty-note">${t('none')}</p>`;

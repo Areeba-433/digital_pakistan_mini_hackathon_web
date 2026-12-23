@@ -34,6 +34,7 @@ const T = {
   shopH:['ہاتھ کا کام، سیدھا بنانے والی سے','Handmade, straight from the maker'], shopP:['ہر چیز کی قیمت کا پورا حساب دیکھیں، پھر اپنے سائز میں آرڈر کریں۔','See how each price is made up, then order in your size.'],
   all:['سب','All'], embroidery:['کڑھائی','Embroidery'], stitching:['سلائی','Stitching'], mirror:['شیشے کا کام','Mirror work'],
   allCities:['تمام شہر','All cities'], city:['شہر','City'], craft:['ہنر','Craft'], none:['یہاں ابھی کوئی چیز نہیں۔ دوسرا ہنر یا شہر چنیں۔','Nothing here yet. Try another craft or city.'],
+  byHand:['{h} گھنٹے کی محنت','{h} hours of handwork'],
   track:['میرا آرڈر کہاں ہے؟','Track my order'], back:['دکان پر واپس','Back to shop'],
   where:['آپ کے پیسے کہاں جاتے ہیں','Where your money goes'], work:['محنت: {h} گھنٹے','Labour: {h} hours'], maker:['بنانے والی کو {p}٪ ملتا ہے، باقی سامان اور خرچ ہے۔ ہمارا کمیشن: 0','{p}% goes to the maker; the rest is materials and costs. Our commission: 0'],
   days:['تقریباً {n} دن میں تیار','Ready in about {n} days'], privacy:['حفاظت کے لیے بنانے والی کا فون نمبر اور پتہ نہیں دکھایا جاتا۔','For her safety, the maker’s phone number and address are never shown.'],
