@@ -9,10 +9,12 @@ function chrome(page) {
   $('#skip').textContent = t('skip');
   $('#top').innerHTML = `<div class="wrap"><a class="brand" href="${session.buyer ? '#/shop' : '#/'}"><img src="icon.svg" alt="" width="34" height="34"><span>${t('brand')}</span></a><nav>${nav()}</nav><button class="lang" id="lang" lang="${lang === 'ur' ? 'en' : 'ur'}">${t('other')}</button></div>`;
   $('#tabs').innerHTML = nav(1);
-  $('#foot').innerHTML = `<div class="wrap between"><p>${t('footP')}</p><button class="btn text sm" id="reset">${t('reset')}</button></div>`;
+  $('#foot').innerHTML = `<div class="wrap between"><p>${t('footP')}</p></div>`;
 }
 let last, pending = null, draft = null;
 function render() {
+  // #/reset brings the sample data back before a presentation. It always asks first.
+  const reset = location.hash === '#/reset'; if (reset) history.replaceState(null, '', '#/');
   const [page = '', a] = location.hash.replace(/^#\/?/, '').split('/').map(s => { try { return decodeURIComponent(s); } catch { return s; } });
   const nav = { p: 'shop', s: 'shop', shops: 'shop', m: 'shop', r: 'shop', track: session.buyer ? 'track' : 'shop', o: 'mine', join: 'mine' }[page] ?? page, m = $('#main'), tab = ['orders', 'products', 'khata'].includes(a) ? a : 'orders';
   if ($('#dlg').open) closeDlg();
@@ -33,10 +35,12 @@ function render() {
   // Back to the order that was waiting for the login
   if (draft && page === 'mine' && session.on) return go(draft.hash);
   if (pending && page === 'mine' && session.on) { const f = pending; pending = null; session.maker ? f() : toast('makerOnly'); }
+  if (reset) askReset();
 }
 // Actions that change her shop need a login first; we return to the task afterwards
 const needLogin = fn => { if (session.maker) return fn(); if (session.on) return toast('makerOnly'); pending = fn; go('#/mine'); };
 const setOrder = (id, s, msg) => { db.orders.find(o => o.id === id).status = s; save(); toast(msg); render(); };
+const askReset = () => confirmBox('resetQ', () => { db = seed(); save(); store.set(TRIES, {}); session.set(false); calc = { item: 'suit', offer: 500, hours: 8, own: true, mat: 200, rate: 150, extra: 0, profit: 10, touched: false }; saveCalc(); toast('resetD'); go('#/'); });
 const ACT = {
   ask: () => messageBox(askMessage()),
   sell: () => needLogin(() => newProduct()), 'sell-fair': () => needLogin(() => newProduct('fair')), take: () => needLogin(takeOffer),
@@ -46,9 +50,8 @@ const ACT = {
   pay: addPayment, remind, share: shareProduct, 'send-order': sendOrder, tell: tellBuyer, import: importOrder, 'new-pass': () => changePass(), 'my-number': myNumber
 };
 document.addEventListener('click', e => {
-  const el = e.target.closest('[data-act],[data-close],[data-go],[data-eye],#lang,#reset,#skip'); if (!el) return;
+  const el = e.target.closest('[data-act],[data-close],[data-go],[data-eye],#lang,#skip'); if (!el) return;
   if (el.id === 'lang') { lang = lang === 'ur' ? 'en' : 'ur'; store.set(KEY + '-lang', lang); render(); }
-  else if (el.id === 'reset') confirmBox('resetQ', () => { db = seed(); save(); store.set(TRIES, {}); session.set(false); calc = { item: 'suit', offer: 500, hours: 8, own: true, mat: 200, rate: 150, extra: 0, profit: 10, touched: false }; saveCalc(); toast('resetD'); go('#/'); });
   else if (el.id === 'skip') { e.preventDefault(); $('#main').focus(); }
   else if ('eye' in el.dataset) { const i = el.parentElement.querySelector('input'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; el.textContent = t(on ? 'hide' : 'show'); }
   else if ('close' in el.dataset) closeDlg();

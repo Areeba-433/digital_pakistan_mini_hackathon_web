@@ -104,9 +104,15 @@ function bindProduct(p) {
     if (!d.get('name').trim() || !d.get('contact').trim()) return toast('need');
     if (!contactOk(d.get('contact'))) { f.contact.focus(); return toast('contactBad'); }
     if (d.get('to') === 'chooseCity') { f.to.focus(); return toast('chooseCity'); }
-    db.orders.unshift({ id: code, key: newKey(), buyerId: session.buyer ? session.user.id : '', ...(p.sn ? { sn: p.sn, sy: p.sy } : {}), pid: p.id, title: p.title, seller: p.seller, buyer: cut(d.get('name'), 40), contact: cut(d.get('contact'), 60), size: d.get('size'), ship: oneOf(d.get('ship'), SHIPS), to: d.get('to'), qty: q, by: d.get('by'), note: cut(d.get('note'), 300), ...(p.shape === 'tailor' ? { tailor: true } : {}), status: 'new', total: p.price * q, mat: (p.mat + p.extra) * q, hours: p.hours * q });
-    if (!save()) return db.orders.shift();
-    dialog(`<h2>${t('sentH')}</h2><p>${t('sentP')}</p><p class="codebig"><bdi>${code}</bdi></p><div class="row"><button class="btn" data-go="${session.buyer ? '#/mine' : '#/track/' + code}">${t('see')}</button><button class="btn ghost" data-go="#/shop">${t('back')}</button></div><p class="hint">${t('toMakerP')}</p><button class="btn ghost full" data-act="send-order" data-id="${code}">${t('toMaker')}</button>`);
+    // Show the whole order once more. Nothing is saved until the buyer confirms.
+    const tail = p.shape === 'tailor', note = cut(d.get('note'), 300), row = (k, v) => `<li><span>${t(k)}</span><b>${v}</b></li>`;
+    const box = dialog(`<h2>${t('confirmH')}</h2><p>${say(p.title)} · ${say(sellerOf(p).name)}</p><ul class="facts">${row('size', sizeText(d.get('size')))}${row('qty', `<bdi class="n">${q}</bdi>`)}${row('by', showDate(d.get('by')))}${row('delivery', `${t(d.get('ship'))} · ${t(d.get('to'))}`)}${row(tail ? 'startPrice' : 'total', rs(p.price * q))}</ul><p class="small" style="overflow-wrap:anywhere">${t('contact1')}: ${say(cut(d.get('contact'), 60))}</p>${note ? `<p class="small" style="overflow-wrap:anywhere">${say(note)}</p>` : ''}<p class="muted small">${t('confirmP')}</p><div class="row"><button class="btn" data-yes>${t('confirmYes')}</button><button class="btn ghost" data-close>${t('confirmNo')}</button></div>`);
+    $('[data-yes]', box).onclick = () => { if (session.on) place(); };
+    const place = () => {
+      db.orders.unshift({ id: code, key: newKey(), buyerId: session.buyer ? session.user.id : '', ...(p.sn ? { sn: p.sn, sy: p.sy } : {}), pid: p.id, title: p.title, seller: p.seller, buyer: cut(d.get('name'), 40), contact: cut(d.get('contact'), 60), size: d.get('size'), ship: oneOf(d.get('ship'), SHIPS), to: d.get('to'), qty: q, by: d.get('by'), note: cut(d.get('note'), 300), ...(p.shape === 'tailor' ? { tailor: true } : {}), status: 'new', total: p.price * q, mat: (p.mat + p.extra) * q, hours: p.hours * q });
+      if (!save()) { closeDlg(); return db.orders.shift(); }
+      dialog(`<h2>${t('sentH')}</h2><p>${t('sentP')}</p><p class="codebig"><bdi>${code}</bdi></p><div class="row"><button class="btn" data-go="${session.buyer ? '#/mine' : '#/track/' + code}">${t('see')}</button><button class="btn ghost" data-go="#/shop">${t('back')}</button></div><p class="hint">${t('toMakerP')}</p><button class="btn ghost full" data-act="send-order" data-id="${code}">${t('toMaker')}</button>`);
+    };
   };
 }
 const STEPS = ['new', 'accepted', 'sent', 'done'];
