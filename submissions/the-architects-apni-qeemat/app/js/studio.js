@@ -64,7 +64,7 @@ function productForm(p, isNew) {
     <label class="f"><span>${t('photo')}</span><input type="file" name="photo" accept="image/*"></label><p class="muted small">${t('photoHelp')}</p>
     <div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
   const f = $('#pf', d), read = () => ({ mat: num(f.mat.value), extra: num(f.extra.value), hours: num(f.hours.value), rate: num(f.rate.value), price: num(f.price.value) });
-  const warn = () => { const v = read(), h = realHourly(v.price, v), low = h < v.rate; $('#pw', d).className = low ? 'warn' : 'ok'; $('#pw', d).innerHTML = v.hours ? t(low ? 'warnP' : 'okP', { x: rs(h), y: rs(Math.ceil(fairMin(v))) }) : ''; };
+  const warn = () => { const v = read(), h = realHourly(v.price, v), low = h < v.rate; $('#pw', d).className = low ? 'warn' : 'ok'; $('#pw', d).innerHTML = v.hours ? t(h <= 0 ? 'warnLoss' : low ? 'warnP' : 'okP', { x: rs(h), y: rs(Math.ceil(fairMin(v))) }) : ''; };
   f.oninput = warn; warn();
   f.photo.onchange = async () => { const file = f.photo.files[0]; if (!file) return; try { photo = await shrink(file); } catch { f.photo.value = ''; toast('badPhoto'); } };
   f.onsubmit = e => {
@@ -85,7 +85,7 @@ function shrink(file) {
   });
 }
 function newProduct(price) {
-  const p = { id: 'p' + uid(), seller: 'saima', title: t(calc.item), craft: 'embroidery', shape: calc.item, pal: db.products.length % PAL.length, mat: calcMat(), extra: calc.extra, hours: calc.hours || 1, rate: calc.rate || 150, days: 7 };
+  const p = { id: 'p' + uid(), seller: 'saima', title: t(calc.item), craft: 'embroidery', shape: calc.item, pal: (db.products.length + 4) % PAL.length, mat: calcMat(), extra: calc.extra, hours: calc.hours || 1, rate: calc.rate || 150, days: 7 };
   if (price === 'fair') p.mat = calc.mat;
   p.price = price === 'fair' ? priceParts().total : Math.ceil(fairMin(p) / 10) * 10;
   productForm(p, true);
