@@ -1,0 +1,9 @@
+// Keeps the app working offline: try the network, fall back to the saved copy
+const C = 'apni-qeemat-1';
+const FILES = ['./', 'index.html', 'icon.svg', 'css/style.css', 'fonts/bricolage.woff2', 'fonts/nastaliq.woff2', ...['text', 'core', 'calc', 'shop', 'studio', 'main'].map(f => `js/${f}.js`)];
+self.addEventListener('install', e => e.waitUntil(caches.open(C).then(c => c.addAll(FILES)).then(() => self.skipWaiting())));
+self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('apni-qeemat') && x !== C).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+self.addEventListener('fetch', e => {
+  if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
+  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const copy = r.clone(); caches.open(C).then(c => c.put(e.request, copy)); } return r; }).catch(() => caches.match(e.request, { ignoreSearch: true })));
+});
