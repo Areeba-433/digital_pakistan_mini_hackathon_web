@@ -45,13 +45,14 @@ const SELLERS = {
   ammi: { name: b('امی کا کچن', 'Ammi’s Kitchen'), city: 'Faisalabad' }
 };
 // What she makes, and the craft each item usually belongs to
-const CRAFT_OF = { suit: 'embroidery', dupatta: 'embroidery', cushion: 'embroidery', bag: 'embroidery', pot: 'utensils', basket: 'handicraft', jewellery: 'jewellery', food: 'food', thing: 'otherCraft' };
+const CRAFT_OF = { suit: 'embroidery', tailor: 'stitching', dupatta: 'embroidery', cushion: 'embroidery', bag: 'embroidery', pot: 'utensils', basket: 'handicraft', jewellery: 'jewellery', food: 'food', thing: 'otherCraft' };
 const ITEMS = Object.keys(CRAFT_OF), CRAFTS = ['embroidery', 'stitching', 'mirror', 'utensils', 'handicraft', 'jewellery', 'food', 'otherCraft'];
 // Her own words, when nothing in the craft list fits
 const craftName = p => p.craft === 'otherCraft' && p.kind ? say(p.kind) : t(p.craft);
-const itemName = k => k === 'thing' ? { ur: 'چیز', en: 'Item' } : { ur: T[k][0], en: T[k][1] };
-// Only clothes come in S to XL
-const sizesFor = shape => shape === 'suit' ? ['S', 'M', 'L', 'XL', 'custom'] : ['std', 'custom'];
+const itemName = k => k === 'tailor' ? { ur: 'سوٹ کی سلائی', en: 'Suit stitching' } : k === 'thing' ? { ur: 'چیز', en: 'Item' } : { ur: T[k][0], en: T[k][1] };
+// Only clothes come in S to XL. For tailoring, most customers send a suit that already fits.
+const SIZES = ['std', 'S', 'M', 'L', 'XL', 'custom', 'sampleSuit'];
+const sizesFor = shape => shape === 'tailor' ? ['sampleSuit', 'custom', 'S', 'M', 'L', 'XL'] : shape === 'suit' ? ['S', 'M', 'L', 'XL', 'custom'] : ['std', 'custom'];
 // How an order reaches the buyer. A rider only works inside the maker's city.
 const SHIPS = ['courier', 'rider', 'pickup'];
 const CITIES = ['Lahore', 'Multan', 'Karachi', 'Islamabad', 'Faisalabad', 'Peshawar', 'Quetta'];
@@ -92,7 +93,7 @@ async function checkPass(u, pin) {
 // A signature only someone holding this order's secret key can make
 async function signReply(key, x) {
   const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(JSON.stringify([x.i, x.s, x.f ?? '', x.k ?? '', x.n ?? '', x.v ?? ''])))).slice(0, 40);
+  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(JSON.stringify([x.i, x.s, x.f ?? '', x.k ?? '', x.n ?? '', x.v ?? '', x.c ?? ''])))).slice(0, 40);
 }
 const newKey = () => globalThis.crypto?.subtle ? hex(crypto.getRandomValues(new Uint8Array(16))) : undefined;
 async function setPass(id, pin, strong = true) { const c = await hashPass(pin), u = db.users.find(x => x.id === id); if (!u) return false; const old = { ...u }; Object.assign(u, c, { strong }); if (save()) return true; Object.assign(u, old); return false; }
@@ -108,7 +109,7 @@ const demoUsers = () => [
   account('hina', 'buyer', b('حنا (فرضی)', 'Hina (made up)'), quickPass(DEMO_PASS), { strong: true, contact: 'hina@example.com' })
 ];
 const seed = () => ({
-  v: 3, users: demoUsers(),
+  v: 4, users: demoUsers(),
   products: [
     { id: 'p1', seller: 'saima', title: b('پھول کڑھائی سوٹ', 'Phool embroidered suit'), craft: 'embroidery', shape: 'suit', pal: 0, mat: 900, extra: 100, hours: 10, rate: 150, price: 2800, days: 7 },
     { id: 'p8', seller: 'noor', title: b('کاشی گری کا مرتبان', 'Painted pottery jar'), craft: 'utensils', shape: 'pot', pal: 2, mat: 400, extra: 150, hours: 6, rate: 160, price: 1650, days: 8 },
@@ -119,6 +120,7 @@ const seed = () => ({
     { id: 'p10', seller: 'zari', title: b('کانچ کی چوڑیاں', 'Glass bangles'), craft: 'jewellery', shape: 'jewellery', pal: 4, mat: 350, extra: 50, hours: 3, rate: 150, price: 950, days: 3 },
     { id: 'p7', seller: 'noor', title: b('مٹی کی ہانڈی', 'Clay cooking pot'), craft: 'utensils', shape: 'pot', pal: 1, mat: 250, extra: 100, hours: 3, rate: 150, price: 900, days: 5 },
     { id: 'p4', seller: 'saima', title: b('سادہ سلا ہوا سوٹ', 'Plain stitched suit'), craft: 'stitching', shape: 'suit', pal: 3, mat: 150, extra: 50, hours: 5, rate: 150, price: 1050, days: 3 },
+    { id: 'p12', seller: 'saima', title: b('سوٹ کی سلائی، کپڑا آپ کا', 'Suit stitching, your cloth'), craft: 'stitching', shape: 'tailor', pal: 1, mat: 100, extra: 50, hours: 5, rate: 150, price: 950, days: 4 },
     { id: 'p5', seller: 'zari', title: b('کڑھائی والا بیگ', 'Embroidered bag'), craft: 'embroidery', shape: 'bag', pal: 4, mat: 300, extra: 50, hours: 5, rate: 150, price: 1250, days: 5 },
     { id: 'p6', seller: 'noor', title: b('سندھی کڑھائی دوپٹہ', 'Sindhi embroidered dupatta'), craft: 'embroidery', shape: 'dupatta', pal: 5, mat: 700, extra: 80, hours: 8, rate: 160, price: 2250, days: 6 }
   ],
@@ -135,6 +137,8 @@ const load = () => { const d = store.get(KEY, null); if (!d) return seed(); if (
   if (!(d.v >= 2)) { d.products.push(...seed().products.filter(p => ['p7', 'p8', 'p9', 'p10', 'p11'].includes(p.id) && !d.products.some(x => x.id === p.id))); d.v = 2; }
   // Version 3 replaced PINs with passwords, so the two demo accounts get the new demo password
   if (d.v < 3) { for (const u of d.users) if (Object.hasOwn({ saima: 1, hina: 1 }, u.id) && !u.strong) { delete u.k; Object.assign(u, quickPass(DEMO_PASS), { strong: true }); } d.v = 3; }
+  // Version 4 added tailoring with the customer's own cloth
+  if (d.v < 4) { if (!d.products.some(p => p.id === 'p12')) d.products.push(seed().products.find(p => p.id === 'p12')); d.v = 4; }
   return d; };
 let db = load();
 const save = () => store.set(KEY, db);
@@ -200,6 +204,7 @@ function art(p) {
   const S = {
     suit: `<path ${f} d="M78 42l28-10q14 14 28 0l28 10 34 72-24 11-20-38 12 128H76L88 87l-20 38-24-11z"/><path ${m} d="M104 33q16 15 32 0l5 64H99zM79 184h82l3 31H76z"/><path ${m} d="M54 93l24 11-10 21-24-11zM186 93l-24 11 10 21 24-11z"/><path ${st} d="M104 34q16 17 32 0M120 48v46M79 181h82"/>`,
     dupatta: `<path ${f} d="M52 34h94q30 4 24 40l-12 60 26 78H92L70 120z"/><path ${m} d="M52 34h94q12 2 18 9H54zM80 172h91l13 40H92zM54 46h22l22 126H86L70 120z"/><path ${st} d="M80 60q34 34 24 104M112 56q34 46 22 108"/><path d="M92 212v12M104 212v12M116 212v12M128 212v12M140 212v12M152 212v12M164 212v12M176 212v12" stroke="${c}" stroke-width="3"/>`,
+    tailor: `<path ${f} d="M44 96h152v108H44z"/><path ${m} d="M44 124h152v38H44z"/><path d="M54 74h132v26H54z" fill="${d}"/><path ${st} d="M50 114h140M50 172h140"/><path d="M186 34L92 158" stroke="${c}" stroke-width="6" stroke-linecap="round"/><path d="M184 38q-60-26-84 8t-46 10" fill="none" stroke="${c}" stroke-width="2.500"/>`,
     cushion: `<path ${f} d="M44 48q76 16 152 0-14 72 0 152-76-16-152 0 14-80 0-152z"/><path ${m} d="M75 76h90v96H75z"/><path ${st} d="M64 66q56 8 112 0-7 56 0 116-56-8-112 0 7-60 0-116z"/>`,
     bag: `<path d="M84 96q0-62 36-62t36 62" fill="none" stroke="${d}" stroke-width="8"/><path ${f} d="M56 88h128l14 122H42z"/><path ${m} d="M62 118h116l7 60H55z"/><path ${st} d="M60 106h120M52 192h136"/>`,
     pot: `<path ${f} d="M84 70h72q-4 18 14 30 30 20 30 56 0 54-80 54t-80-54q0-36 30-56 18-12 14-30z"/><path ${m} d="M42 138h156q4 26-6 40H48q-10-14-6-40z"/><path d="M78 56h84v16H78zM110 42h20v14h-20z" fill="${d}"/><path ${st} d="M48 130h144M54 186h132"/>`,

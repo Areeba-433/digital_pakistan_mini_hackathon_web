@@ -130,7 +130,7 @@ function bindJoin() {
 
 // The buyer sees only their own orders
 function buyerView() {
-  const l = db.orders.filter(o => o.buyerId === me()), n = s => l.filter(o => o.status === s).length;
+  const l = db.orders.filter(o => o.buyerId === me()), n = s => l.filter(o => o.status === s || (s === 'accepted' && o.status === 'cloth')).length;
   return `${head(t('hello', { n: say(session.user.name) }), t('buyerP'), accountButtons())}<section class="wrap page">
   <div class="sums four">${STEPS.map(s => `<div><span>${t('n_' + s)}</span><b class="n">${n(s)}</b></div>`).join('')}</div>
   <div class="between dash"><h2>${t('myOrders')}</h2><a class="btn sm" href="#/shop">${t('browse')}</a></div>

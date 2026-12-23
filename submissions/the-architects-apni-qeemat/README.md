@@ -25,7 +25,7 @@ An Urdu-first web app that follows one path:
 **Check an offer → ask for a fair price → list a product → accept a direct order → track the payment**
 
 ## Who benefits
-- **Main user:** women in Pakistan who make things at home to sell: clothes, utensils, handicrafts, jewellery or food. Our example, Saima, stitches suits in Lahore.
+- **Main user:** women in Pakistan who make things at home to sell: clothes, utensils, handicrafts, jewellery or food, or who stitch a customer's own cloth. Our example, Saima, stitches suits in Lahore.
 - **Supporting user:** families, students and small boutiques who want handmade things at a clear price.
 
 ## How to test it
@@ -50,6 +50,8 @@ The app opens in Urdu. Press **English** at the top to switch.
 6. Log in as `saima`. **My work → Orders:** accept the order, enter the delivery charge and an advance. A message for the buyer opens. Then press **Mark as sent** and add a tracking number, and later **Mark complete**.
 7. **My work → Khata:** the order is already there, with the delivery charge kept apart from her pay per hour. Add a payment and see the balance change.
 8. **Shop → Track my order:** enter the code to see the maker's answer on an Ordered, Accepted, On its way, Completed timeline, with the delivery charge and tracking number. Or register as a buyer before ordering, and the order appears in **My orders** by itself.
+
+9. **Tailoring:** order "Suit stitching, your cloth" as `hina`. As `saima`, accept it, then press **Cloth received** and write what arrived. Both sides see the same note, so there is no argument later.
 
 **Reset demo** at the bottom of the page restores the sample data.
 

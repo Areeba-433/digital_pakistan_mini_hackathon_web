@@ -18,7 +18,7 @@ function incoming(code) {
   if (x.s && safeId(x.s) !== me()) return `<section class="wrap page narrow"><p class="empty-note">${t('otherShop')}</p></section>`;
   // Use her own saved price and hours when we know the product, not the numbers in the link
   const p = db.products.find(p => p.id === x.p && p.seller === me()), q = Math.max(1, Math.round(cap(x.q, 100)));
-  const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: me(), buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, ['std', 'S', 'M', 'L', 'XL', 'custom']), ...(x.v ? { ship: oneOf(x.v, SHIPS), to: [...CITIES, 'otherCity'].includes(x.y) ? x.y : 'otherCity' } : {}), qty: q, by: x.d, note: cut(x.n, 140), status: 'new', total: p ? p.price * q : cap(x.a, 1e8), mat: p ? (p.mat + p.extra) * q : 0, hours: p ? p.hours * q : cap(x.h, 5e4), key: /^[0-9a-f]{32}$/.test(x.x) ? x.x : undefined };
+  const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: me(), buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, SIZES), ...((p ? p.shape === 'tailor' : x.j === 1) ? { tailor: true } : {}), ...(x.v ? { ship: oneOf(x.v, SHIPS), to: [...CITIES, 'otherCity'].includes(x.y) ? x.y : 'otherCity' } : {}), qty: q, by: x.d, note: cut(x.n, 300), status: 'new', total: p ? p.price * q : cap(x.a, 1e8), mat: p ? (p.mat + p.extra) * q : 0, hours: p ? p.hours * q : cap(x.h, 5e4), key: /^[0-9a-f]{32}$/.test(x.x) ? x.x : undefined };
   incoming.order = o;
   return `${head(t('newOrder'))}<section class="wrap page narrow"><div class="tag plain"><h2>${say(o.title)}</h2>${orderFacts(o)}${tx(o.note) ? `<p class="small">${say(o.note)}</p>` : ''}${p ? '' : `<p class="warn">${t('notMine')}</p>`}</div>
   ${known ? `<p class="ok">${t('have')}</p><a class="btn full" href="#/mine/orders">${t('orders')}</a>` : `<button class="btn full" data-act="import">${t('addOrder')}</button>`}</section>`;
@@ -29,12 +29,13 @@ async function tellBuyer(id) {
   // The full address is asked for here, in their private chat, and never stored in the app
   const bill = `قیمت: ${n2(o.total)} روپے۔${o.fee ? ` ڈیلیوری: ${n2(o.fee)} روپے۔ کل: ${n2(grand(o))} روپے۔` : ''}${paid ? ` مل چکے: ${n2(paid)} روپے۔` : ''}`;
   const say = {
-    accepted: `آپ کا آرڈر قبول ہو گیا ہے۔\n${bill}${!o.ship ? '' : pickup ? '\nملنے کے لیے کوئی محفوظ عوامی جگہ طے کر لیتے ہیں۔' : '\nبراہِ کرم اپنا مکمل پتہ اسی چیٹ میں بھیج دیں۔'}`,
+    accepted: `آپ کا آرڈر قبول ہو گیا ہے۔\n${bill}${o.tailor ? '\nبراہِ کرم کپڑا اور ناپ کا سوٹ یا ناپ بھیج دیں۔ دینے کی جگہ یہیں طے کر لیتے ہیں۔' : ''}${!o.ship ? '' : pickup ? '\nملنے کے لیے کوئی محفوظ عوامی جگہ طے کر لیتے ہیں۔' : '\nبراہِ کرم اپنا مکمل پتہ اسی چیٹ میں بھیج دیں۔'}`,
     declined: 'معذرت، میں یہ آرڈر ابھی نہیں لے سکتی۔',
+    cloth: `آپ کا کپڑا مل گیا ہے، سلائی شروع ہے۔${o.cloth ? `\nجو ملا: ${o.cloth}` : ''}`,
     sent: pickup ? 'آپ کا آرڈر تیار ہے، آپ لے سکتے ہیں۔' : `آپ کا آرڈر روانہ کر دیا گیا ہے۔${o.courier ? ` کوریئر: ${o.courier}۔` : ''}${o.track ? ` ٹریکنگ نمبر: ${o.track}` : ''}`,
     done: 'آپ کا آرڈر مکمل ہو گیا ہے۔ شکریہ!'
   }[o.status];
-  const reply = { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid };
+  const reply = { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid, c: o.cloth };
   if (o.key) reply.h = await signReply(o.key, reply);
   if (!session.on) return;
   messageBox(`السلام علیکم!\n${ur(o.title)}: ${say}\nآرڈر دیکھیں:`, 'tellH', { link: linkTo('r', reply), to: phoneOf(o.contact) });
@@ -42,7 +43,7 @@ async function tellBuyer(id) {
 // The buyer opens the maker's answer. It must carry the order's signature, and can only move the order forward.
 async function receiveReply(code) {
   const x = unpack(code), o = x && db.orders.find(o => o.id === safeId(x.i)), say = k => `<section class="wrap page narrow"><p class="empty-note">${t(k)}</p></section>`;
-  if (!o || !['accepted', 'declined', 'sent', 'done'].includes(x.s)) return say(x ? 'notFound' : 'badLink');
+  if (!o || !['accepted', 'declined', 'cloth', 'sent', 'done'].includes(x.s)) return say(x ? 'notFound' : 'badLink');
   if (o.key && x.h !== await signReply(o.key, x)) return say('fakeReply');
   if (rank[x.s] < rank[o.status] || (x.s === 'declined' && o.status !== 'new' && o.status !== 'declined')) return trackView(o.id);
   o.status = x.s;
@@ -50,15 +51,16 @@ async function receiveReply(code) {
   if (x.v != null) o.paid = cap(x.v, 1e8);
   if (x.k) o.track = trackCode(x.k);
   if (x.n) o.courier = cut(x.n, 30);
+  if (x.c) o.cloth = cut(x.c, 60);
   save();
   toast('gotReply'); return trackView(o.id);
 }
 const orderFacts = o => `<ul class="facts"><li><span>${t('buyer')}</span><b>${say(o.buyer)}</b></li><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li>${shipFacts(o)}<li><span>${t('payHour')}</span><b>${rs((o.total - o.mat) / o.hours)}</b></li></ul>`;
-const rank = { new: 0, accepted: 1, sent: 2, done: 3, declined: 4 };
+const rank = { new: 0, accepted: 1, cloth: 2, sent: 3, done: 4, declined: 5 };
 const ordersHTML = () => { const l = mineOrders().sort((a, b) => rank[a.status] - rank[b.status]); return l.length ? `<div class="list">${l.map(o => `<article class="item"><div class="between"><h2>${say(o.title)}</h2><span class="chip ${o.status}">${t(stateKey('st_', o))}</span></div>
   ${orderFacts(o)}
   <p class="muted small"><bdi>${esc(o.contact)}</bdi>${tx(o.note) ? ` · ${say(o.note)}` : ''}</p>
-  ${o.status === 'new' ? `<div class="row"><button class="btn sm" data-act="accept" data-id="${o.id}">${t('accept')}</button><button class="btn ghost sm" data-act="decline" data-id="${o.id}">${t('decline')}</button></div>` : `<div class="row">${o.status === 'accepted' ? `<button class="btn sm" data-act="sent" data-id="${o.id}">${t(o.ship === 'pickup' ? 'markReady' : 'markSent')}</button>` : ''}${o.status === 'sent' ? `<button class="btn sm" data-act="done" data-id="${o.id}">${t('done')}</button>` : ''}<button class="btn ghost sm" data-act="tell" data-id="${o.id}">${t('tell')}</button></div>`}</article>`).join('')}</div>` : `<p class="empty-note">${t('noOrders')}</p>`; };
+  ${o.status === 'new' ? `<div class="row"><button class="btn sm" data-act="accept" data-id="${o.id}">${t('accept')}</button><button class="btn ghost sm" data-act="decline" data-id="${o.id}">${t('decline')}</button></div>` : `<div class="row">${o.tailor && o.status === 'accepted' ? `<button class="btn sm" data-act="cloth" data-id="${o.id}">${t('markCloth')}</button>` : ''}${(o.status === 'accepted' && !o.tailor) || o.status === 'cloth' ? `<button class="btn sm" data-act="sent" data-id="${o.id}">${t(o.ship === 'pickup' ? 'markReady' : 'markSent')}</button>` : ''}${o.status === 'sent' ? `<button class="btn sm" data-act="done" data-id="${o.id}">${t('done')}</button>` : ''}<button class="btn ghost sm" data-act="tell" data-id="${o.id}">${t('tell')}</button></div>`}</article>`).join('')}</div>` : `<p class="empty-note">${t('noOrders')}</p>`; };
 function acceptOrder(id) {
   const o = db.orders.find(x => x.id === id), ships = o.ship && o.ship !== 'pickup';
   const d = dialog(`<h2>${t('acceptH')}</h2><p>${t('acceptP')}</p><form id="acc" novalidate>${ships ? field('fee', 'feeQ', { v: '', unit: 'rs', max: 20000 }) + `<p class="muted small">${o.ship === 'rider' ? `${t('riderTip')} ` : ''}${t('feeHelp', { s: t(o.ship), c: t(o.to) })}</p>` : ''}${field('adv', 'advance', { v: 0, unit: 'rs' })}<p class="muted small">${t('advHelp', { m: rs(o.mat) })}</p><p class="tot">${t(ships ? 'grand' : 'total')} <strong id="gt"></strong></p><p class="err" role="alert"></p><div class="row"><button class="btn">${t('accept')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
@@ -72,6 +74,15 @@ function acceptOrder(id) {
     // The charge is added to both sides of the khata, so her real pay per hour does not change
     db.khata.unshift({ id: 'K' + o.id, owner: o.seller, kind: 'buyer', who: o.buyer, item: o.title, total: grand(o), fee: o.fee || 0, mat: o.mat + (o.fee || 0), hours: o.hours, due: o.by, pays: adv ? [{ amt: adv, on: day() }] : [] });
     save(); toast('accepted'); render(); tellBuyer(id);
+  };
+}
+// A written record of the cloth protects both sides from a later argument
+function markCloth(id) {
+  const o = db.orders.find(x => x.id === id), d = dialog(`<h2>${t('markCloth')}</h2><p>${t('markClothP')}</p><form id="clo" novalidate>${field('cloth', 'clothQ', { type: 'text', len: 60, attr: `placeholder="${t('clothEg')}"` })}<p class="err" role="alert"></p><div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
+  $('#clo', d).onsubmit = e => {
+    e.preventDefault(); const cloth = cut(e.target.cloth.value, 60);
+    if (!cloth) return $('.err', d).textContent = t('need');
+    o.cloth = cloth; o.status = 'cloth'; save(); toast('clothOk'); render(); tellBuyer(id);
   };
 }
 function markSent(id) {
@@ -98,6 +109,7 @@ function productForm(p, isNew) {
     <div class="grid own">${field('what', 'whatOwn', { type: 'text', len: 40, v: p.what, attr: `placeholder="${t('whatEg')}"` })}${field('kind', 'kindOwn', { type: 'text', len: 40, v: p.kind, attr: `placeholder="${t('kindEg')}"` })}</div>
     ${field('mat', 'matCost', { v: p.mat, unit: 'rs' })}${field('extra', 'extraS', { v: p.extra, unit: 'rs' })}${field('hours', 'hoursS', { v: p.hours, unit: 'hrs', min: 0.25, max: 500 })}${field('rate', 'rateS', { v: p.rate, unit: 'rs', min: 1 })}
     ${field('price', 'price', { v: p.price, unit: 'rs', min: 1 })}${field('days', 'daysL', { v: p.days, min: 1, step: 1, max: 120 })}</div>
+    <p class="muted small" id="th">${t('tailorHelp')}</p>
     <p id="pw" aria-live="polite"></p>
     <label class="f"><span>${t('photo')}</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><p class="muted small">${t('photoHelp')}</p>
     <div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
@@ -105,7 +117,7 @@ function productForm(p, isNew) {
   const warn = () => { const v = read(), h = realHourly(v.price, v), low = h < v.rate; $('#pw', d).className = low ? 'warn' : 'ok'; $('#pw', d).innerHTML = v.hours ? t(h <= 0 ? 'warnLoss' : low ? 'warnP' : 'okP', { x: rs(h), y: rs(Math.ceil(fairMin(v))) }) : ''; };
   f.oninput = warn; warn();
   // "Something else" opens boxes where she types her own item and craft
-  const own = () => { for (const [box, on] of [[f.what, f.shape.value === 'thing'], [f.kind, f.craft.value === 'otherCraft']]) { box.disabled = !on; box.closest('.f').hidden = !on; } $('.own', f).hidden = f.what.disabled && f.kind.disabled; };
+  const own = () => { for (const [box, on] of [[f.what, f.shape.value === 'thing'], [f.kind, f.craft.value === 'otherCraft']]) { box.disabled = !on; box.closest('.f').hidden = !on; } $('.own', f).hidden = f.what.disabled && f.kind.disabled; $('#th', f).hidden = f.shape.value !== 'tailor'; };
   // A new product's name follows the item until she writes her own name
   const name = f.elements.title, auto = () => f.shape.value === 'thing' ? f.what.value : tx(itemName(f.shape.value));
   let follow = isNew;

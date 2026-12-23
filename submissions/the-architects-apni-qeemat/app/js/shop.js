@@ -1,6 +1,7 @@
 // Public shop, product page, order request and order tracking
 let filter = { q: '', craft: 'all', city: 'allCities' };
-const productCard = p => { const s = sellerOf(p); return `<a class="good" href="#/p/${esc(p.id)}"><span class="pic">${art(p)}<span class="by">${t('byHand', { h: h1(p.hours) })}</span></span><span class="gt">${say(p.title)}</span><span class="gs">${say(s.name)}${lang === 'ur' ? '،' : ','} ${t(s.city)}</span><b>${rs(p.price)}</b><span class="gs">${t('days', { n: p.days })}</span></a>`; };
+const daysText = p => t(p.shape === 'tailor' ? 'daysCloth' : 'days', { n: p.days });
+const productCard = p => { const s = sellerOf(p); return `<a class="good" href="#/p/${esc(p.id)}"><span class="pic">${art(p)}<span class="by">${t('byHand', { h: h1(p.hours) })}</span></span><span class="gt">${say(p.title)}</span><span class="gs">${say(s.name)}${lang === 'ur' ? '،' : ','} ${t(s.city)}</span><b>${rs(p.price)}</b><span class="gs">${daysText(p)}</span></a>`; };
 // Every shop this browser knows: the samples and the owners registered here
 const allShops = () => [...Object.keys(SELLERS), ...db.users.filter(u => u.role === 'maker' && !Object.hasOwn(SELLERS, u.id)).map(u => u.id)].map(id => ({ id, ...(({ name, city }) => ({ name, city }))(sellerOf({ seller: id })), goods: db.products.filter(p => p.seller === id) }));
 const shopCrafts = s => [...new Set(s.goods.map(craftName))].join(lang === 'ur' ? '، ' : ', ');
@@ -46,10 +47,10 @@ function sharedProduct(code) {
 }
 const productLink = p => linkTo('s', { n: ur(sellerOf(p).name), y: sellerOf(p).city, i: p.id, t: ur(p.title), s: p.seller, c: p.craft, h: p.shape, w: p.what, k: p.kind, a: p.pal, o: p.hours, p: p.price, d: p.days });
 const shareProduct = id => { const p = db.products.find(x => x.id === id); messageBox(`${ur(p.title)}\nقیمت: ${n2(p.price)} روپے۔ ہاتھ کا کام، ${h1(p.hours)} گھنٹے کی محنت۔\nتصویر دیکھیں اور آرڈر کریں:`, 'shareH', { link: productLink(p) }); };
-const orderLink = o => linkTo('o', { i: o.id, p: o.pid, t: ur(o.title), s: o.seller, b: cut(o.buyer, 40), c: o.contact, z: o.size, v: o.ship, y: o.to, q: o.qty, d: o.by, n: cut(o.note, 140), a: o.total, h: o.hours, x: o.key });
+const orderLink = o => linkTo('o', { i: o.id, p: o.pid, t: ur(o.title), s: o.seller, b: cut(o.buyer, 40), c: o.contact, z: o.size, v: o.ship, y: o.to, q: o.qty, d: o.by, n: cut(o.note, 300), j: o.tailor ? 1 : undefined, a: o.total, h: o.hours, x: o.key });
 // WhatsApp opens the shop's own chat when its number was registered on this phone
 const makerChat = o => { const to = db.users.find(u => u.id === o.seller && !o.sn)?.phone || ''; return { to, note: to ? 'waTo' : o.sn ? 'waPick' : 'waNone' }; };
-const sendOrder = id => { const o = db.orders.find(x => x.id === id); messageBox(`السلام علیکم!\nمیں ${ur(o.title)} کا آرڈر دینا چاہتی/چاہتا ہوں۔ تعداد: ${o.qty}، کل: ${n2(o.total)} روپے۔${o.ship ? ` ڈیلیوری: ${T[o.ship][0]}، ${T[o.to][0]}۔` : ''}\nآرڈر کھولیں:`, 'orderMsgH', { link: orderLink(o), ...makerChat(o) }); };
+const sendOrder = id => { const o = db.orders.find(x => x.id === id); messageBox(`السلام علیکم!\n${o.tailor ? `میں آپ سے سلائی کروانا چاہتی/چاہتا ہوں: ${ur(o.title)}۔ کپڑا میرا ہوگا۔` : `میں ${ur(o.title)} کا آرڈر دینا چاہتی/چاہتا ہوں۔`} تعداد: ${o.qty}، کل: ${n2(o.total)} روپے۔${o.ship ? ` ڈیلیوری: ${T[o.ship][0]}، ${T[o.to][0]}۔` : ''}\nآرڈر کھولیں:`, 'orderMsgH', { link: orderLink(o), ...makerChat(o) }); };
 
 function productView(p) {
   if (!p) return `<section class="wrap page"><p class="empty-note">${t('none')}</p><a href="#/shop">${t('back')}</a></section>`;
@@ -59,15 +60,15 @@ function productView(p) {
   const left = Math.max(0, p.price - p.mat - p.extra), labour = Math.min(left, p.hours * p.rate), s = sellerOf(p), me = session.buyer ? session.user : null;
   return `<section class="wrap page"><a class="backl" href="#/shop">${t('back')}</a><div class="prod">
     <div><div class="pic big-pic">${art(p)}</div>${photoCredit(p)}</div>
-    <div><h1>${say(p.title)}</h1><p class="muted">${p.sn ? say(s.name) : `<a href="#/m/${esc(p.seller)}">${say(s.name)}</a>`}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${p.what && p.what !== tx(p.title) ? say(p.what) + ' · ' : ''}${craftName(p)}</p><p class="pp">${rs(p.price)}</p>${p.linked ? `<p class="warn">${t('linked')}</p>` : ''}<p class="muted">${t('days', { n: p.days })}</p>
+    <div><h1>${say(p.title)}</h1><p class="muted">${p.sn ? say(s.name) : `<a href="#/m/${esc(p.seller)}">${say(s.name)}</a>`}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${p.what && p.what !== tx(p.title) ? say(p.what) + ' · ' : ''}${craftName(p)}</p><p class="pp">${rs(p.price)}</p>${p.linked ? `<p class="warn">${t('linked')}</p>` : ''}<p class="muted">${daysText(p)}</p>${p.shape === 'tailor' ? `<p class="ok">${t('tailorT')}</p>` : ''}
       ${owner ? `<div class="tag plain"><p class="lead">${t('where')}</p>${bar([[t('matCost'), p.mat, 'm'], [t('extraS'), p.extra, 'x'], [t('work', { h: h1(p.hours) }), labour, 'l'], [t('profit'), left - labour, 'p']])}<p class="count">${t('maker', { p: Math.round(left / p.price * 100) })}</p></div>` : `<div class="tag plain"><p class="lead">${t('byHand', { h: h1(p.hours) })}</p>${stitches(p.hours, 0).replace('stitches', 'stitches gold')}<p class="count">${t(['embroidery', 'stitching', 'mirror'].includes(p.craft) ? 'oneStitch' : 'oneBar')} ${t('direct')}</p></div>`}
       <p class="safe">${icon('lock')}<span>${t('privacy')}</span></p></div></div>
     <form id="order" class="card order"><h2>${t('orderH')}</h2><div class="grid">
       ${field('name', 'name', { type: 'text', len: 40, v: tx(me?.name) })}${field('contact', 'contact', { type: 'text', v: me?.contact })}
       <label class="f"><span>${t('size')}</span><span class="box"><select name="size">${sizesFor(p.shape).map(x => `<option value="${x}">${sizeText(x)}</option>`).join('')}</select></span></label>
-      ${field('qty', 'qty', { v: 1, min: 1, step: 1, max: 100 })}${field('by', 'by', { type: 'date', v: day(p.days + 5), attr: `min="${day(1)}"` })}${field('note', 'note', { type: 'text', len: 140, opt: 1 })}
+      ${field('qty', 'qty', { v: 1, min: 1, step: 1, max: 100 })}${field('by', 'by', { type: 'date', v: day(p.days + 5), attr: `min="${day(1)}"` })}${field('note', p.shape === 'tailor' ? 'noteT' : 'note', { type: 'text', len: 300, opt: p.shape !== 'tailor' })}
       ${pick('to', 'yourCity', ['chooseCity', ...CITIES, 'otherCity'], 'chooseCity')}
-      <fieldset class="f shipf"><legend>${t('shipQ')}</legend><div class="seg">${SHIPS.map(k => `<label><input type="radio" name="ship" value="${k}" ${k === 'courier' ? 'checked' : ''}><span>${t(k)}</span></label>`).join('')}</div><p class="muted small" id="shipT" aria-live="polite"></p></fieldset></div>
+      <fieldset class="f shipf"><legend>${t(p.shape === 'tailor' ? 'shipQT' : 'shipQ')}</legend><div class="seg">${SHIPS.map(k => `<label><input type="radio" name="ship" value="${k}" ${k === 'courier' ? 'checked' : ''}><span>${t(k)}</span></label>`).join('')}</div><p class="muted small" id="shipT" aria-live="polite"></p></fieldset></div>
       <div class="between"><p class="tot">${t('total')} <strong id="tot">${rs(p.price)}</strong></p><button class="btn">${t('send')}</button></div><p class="muted small">${t('cod')}</p></form><button class="mini buy" id="buy" type="button"><b>${rs(p.price)}</b><span class="btn sm">${t('orderNow')}</span></button></section>`;
 }
 function bindProduct(p) {
@@ -89,22 +90,24 @@ function bindProduct(p) {
     const d = new FormData(f), q = Math.max(1, Math.round(cap(d.get('qty'), 100))), code = uid();
     if (!d.get('name').trim() || !d.get('contact').trim()) return toast('need');
     if (d.get('to') === 'chooseCity') { f.to.focus(); return toast('chooseCity'); }
-    db.orders.unshift({ id: code, key: newKey(), buyerId: session.buyer ? session.user.id : '', ...(p.sn ? { sn: p.sn, sy: p.sy } : {}), pid: p.id, title: p.title, seller: p.seller, buyer: cut(d.get('name'), 40), contact: cut(d.get('contact'), 60), size: d.get('size'), ship: oneOf(d.get('ship'), SHIPS), to: d.get('to'), qty: q, by: d.get('by'), note: cut(d.get('note'), 140), status: 'new', total: p.price * q, mat: (p.mat + p.extra) * q, hours: p.hours * q });
+    db.orders.unshift({ id: code, key: newKey(), buyerId: session.buyer ? session.user.id : '', ...(p.sn ? { sn: p.sn, sy: p.sy } : {}), pid: p.id, title: p.title, seller: p.seller, buyer: cut(d.get('name'), 40), contact: cut(d.get('contact'), 60), size: d.get('size'), ship: oneOf(d.get('ship'), SHIPS), to: d.get('to'), qty: q, by: d.get('by'), note: cut(d.get('note'), 300), ...(p.shape === 'tailor' ? { tailor: true } : {}), status: 'new', total: p.price * q, mat: (p.mat + p.extra) * q, hours: p.hours * q });
     save();
     dialog(`<h2>${t('sentH')}</h2><p>${t('sentP')}</p><p class="codebig"><bdi>${code}</bdi></p><div class="row"><button class="btn" data-go="${session.buyer ? '#/mine' : '#/track/' + code}">${t('see')}</button><button class="btn ghost" data-go="#/shop">${t('back')}</button></div><p class="hint">${t('toMakerP')}</p><button class="btn ghost full" data-act="send-order" data-id="${code}">${t('toMaker')}</button>`);
   };
 }
 const STEPS = ['new', 'accepted', 'sent', 'done'];
 // "Sent" means "ready to collect" when the buyer picks it up
-const stateKey = (pre, o, s = o.status) => pre + (s === 'sent' && o.ship === 'pickup' ? 'ready' : s);
-const stepsHTML = o => o.status === 'declined' ? '' : `<ol class="steps">${STEPS.map((s, i) => `<li class="${i <= STEPS.indexOf(o.status) ? 'y' : ''}">${t(stateKey('step_', o, s))}</li>`).join('')}</ol>`;
+// Tailoring has one more step: her customer's cloth must arrive first
+const stepsOf = o => o.tailor ? ['new', 'accepted', 'cloth', 'sent', 'done'] : STEPS;
+const stateKey = (pre, o, s = o.status) => o.tailor && pre === 'st_' && s === 'accepted' ? 'st_waitcloth' : pre + (s === 'sent' && o.ship === 'pickup' ? 'ready' : s);
+const stepsHTML = o => o.status === 'declined' ? '' : `<ol class="steps">${stepsOf(o).map((s, i) => `<li class="${i <= stepsOf(o).indexOf(o.status) ? 'y' : ''}">${t(stateKey('step_', o, s))}</li>`).join('')}</ol>`;
 // The delivery charge stays apart from the price, so it never touches her pay
 const grand = o => o.total + (o.fee || 0);
-const shipFacts = o => `${o.ship ? `<li><span>${t('delivery')}</span><b>${t(o.ship)} · ${t(o.to)}</b></li>` : ''}${o.fee ? `<li><span>${t('fee')}</span><b>${rs(o.fee)}</b></li><li><span>${t('grand')}</span><b>${rs(grand(o))}</b></li>` : ''}${o.track || o.courier ? `<li><span>${t('trackNo')}</span><b>${o.courier ? say(o.courier) : ''} <bdi class="n">${esc(o.track || '')}</bdi></b></li>` : ''}`;
+const shipFacts = o => `${o.cloth ? `<li><span>${t('clothGot')}</span><b>${say(o.cloth)}</b></li>` : ''}${o.ship ? `<li><span>${t('delivery')}</span><b>${t(o.ship)} · ${t(o.to)}</b></li>` : ''}${o.fee ? `<li><span>${t('fee')}</span><b>${rs(o.fee)}</b></li><li><span>${t('grand')}</span><b>${rs(grand(o))}</b></li>` : ''}${o.track || o.courier ? `<li><span>${t('trackNo')}</span><b>${o.courier ? say(o.courier) : ''} <bdi class="n">${esc(o.track || '')}</bdi></b></li>` : ''}`;
 // What was paid: from the khata on this phone, or from the maker's reply link
 const paidFor = o => { const k = db.khata.find(x => x.id === 'K' + o.id); return k ? paidOf(k) : o.paid; };
 const payFacts = o => { const p = paidFor(o); return p == null ? '' : `<li><span>${t('youPaid')}</span><b>${rs(p)}</b></li><li><span>${t('youOwe')}</span><b>${rs(Math.max(0, grand(o) - p))}</b></li>`; };
-const sizeText = s => s === 'custom' || s === 'std' ? t(s) : esc(s);
+const sizeText = s => ['custom', 'std', 'sampleSuit'].includes(s) ? t(s) : esc(s);
 function trackView(code) {
   const o = code && db.orders.find(x => x.id === code.toUpperCase());
   return `${head(t('trackH'))}<section class="wrap page narrow"><form id="track" class="card inline">${field('code', 'code', { type: 'text', len: 8, v: code || '', attr: 'dir="ltr" autocomplete="off"' })}<button class="btn">${t('find')}</button></form>
