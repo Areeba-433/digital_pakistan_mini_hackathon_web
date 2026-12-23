@@ -5,10 +5,10 @@ const T = {
   other:['English','اردو'],
   // home
   h1:['آپ کے ایک گھنٹے کی اصل کمائی کیا ہے؟','What does your work really pay per hour?'],
-  sub:['ٹھیکیدار کی آفر لکھیں۔ ہم آپ کے گھنٹے گن کر اصل کمائی بتائیں گے۔ فیصلہ آپ کا ہے۔','Enter the middleman’s offer. We count your hours and show the real pay. The decision is yours.'],
+  sub:['سلائی، برتن، دستکاری، زیور یا کھانا: جو بھی بنائیں، ٹھیکیدار کی آفر لکھیں اور اپنے گھنٹوں کی اصل کمائی دیکھیں۔','Sewing, utensils, handicrafts, jewellery or food: enter the middleman’s offer and see what your hours really pay.'],
   exNote:['یہ ایک مثال ہے۔ اپنے نمبر لکھیں۔','This is an example. Type your own numbers.'],
   what:['کیا بنا رہی ہیں؟','What are you making?'], offer:['ایک پیس کی آفر','Offer for one piece'], hours:['ایک پیس پر کتنے گھنٹے؟','Hours for one piece'],
-  whoMat:['کپڑا اور دھاگہ کون دیتا ہے؟','Who pays for cloth and thread?'], me:['میں خود','I do'], he:['ٹھیکیدار','Middleman'],
+  whoMat:['سامان کا خرچ کون اٹھاتا ہے؟','Who pays for materials?'], me:['میں خود','I do'], he:['ٹھیکیدار','Middleman'],
   mat:['ایک پیس کے سامان کا خرچ','Material cost for one piece'], rate:['آپ ایک گھنٹے کا کیا لینا چاہتی ہیں؟','What do you want to earn per hour?'],
   rs:['روپے','Rs'], hrs:['گھنٹے','hours'], perHour:['فی گھنٹہ','per hour'], payHour:['کمائی فی گھنٹہ','Pay per hour'], youEarn:['آپ کی اصل کمائی','Your real pay'],
   low:['یہ آپ کی مقرر کردہ اجرت سے کم ہے','This is below the rate you chose'], loss:['اس آفر میں آپ کو نقصان ہے','You lose money on this offer'], good:['یہ آپ کی مقرر کردہ اجرت کے مطابق ہے','This meets the rate you chose'],
@@ -31,8 +31,8 @@ const T = {
   matCost:['سامان کا خرچ','Materials'], extra:['پیکنگ، بجلی، کرایہ وغیرہ','Other costs (packing, power, travel)'], extraS:['دوسرے خرچ','Other costs'], labour:['آپ کی محنت','Your labour'], profit:['منافع','Profit'], hoursS:['گھنٹے','Hours'], rateS:['فی گھنٹہ اجرت','Rate per hour'],
   sellAt:['اس قیمت پر بیچیں','List it at this price'], fairIs:['مناسب قیمت','Fair price'], minIs:['اس سے کم پر آپ کی اجرت پوری نہیں ہوتی: ','Below this your rate is not covered: '],
   // shop
-  shopH:['ہاتھ کا کام، سیدھا بنانے والی سے','Handmade, straight from the maker'], shopP:['ہر چیز کی قیمت کا پورا حساب دیکھیں، پھر اپنے سائز میں آرڈر کریں۔','See how each price is made up, then order in your size.'],
-  all:['سب','All'], embroidery:['کڑھائی','Embroidery'], stitching:['سلائی','Stitching'], mirror:['شیشے کا کام','Mirror work'],
+  shopH:['ہاتھ کا کام، سیدھا بنانے والی سے','Handmade, straight from the maker'], shopP:['ہر چیز کی قیمت کا پورا حساب دیکھیں، پھر سیدھا آرڈر کریں۔','See how each price is made up, then order straight from her.'],
+  all:['سب','All'], embroidery:['کڑھائی','Embroidery'], stitching:['سلائی','Stitching'], mirror:['شیشے کا کام','Mirror work'], utensils:['برتن','Utensils'], handicraft:['دستکاری','Handicrafts'], jewellery:['زیور اور چوڑیاں','Jewellery'], food:['گھر کا کھانا','Homemade food'],
   allCities:['تمام شہر','All cities'], city:['شہر','City'], craft:['ہنر','Craft'], none:['یہاں ابھی کوئی چیز نہیں۔ دوسرا ہنر یا شہر چنیں۔','Nothing here yet. Try another craft or city.'],
   byHand:['{h} گھنٹے کی محنت','{h} hours of handwork'],
   track:['میرا آرڈر کہاں ہے؟','Track my order'], back:['دکان پر واپس','Back to shop'],
@@ -40,7 +40,7 @@ const T = {
   days:['تقریباً {n} دن میں تیار','Ready in about {n} days'], privacy:['حفاظت کے لیے بنانے والی کا فون نمبر اور پتہ نہیں دکھایا جاتا۔','For her safety, the maker’s phone number and address are never shown.'],
   sample:['نمونے کی تصویر:','Sample photo:'],
   orderNow:['آرڈر کریں','Order now'],
-  orderH:['آرڈر کی درخواست بھیجیں','Send an order request'], name:['آپ کا نام','Your name'], contact:['رابطہ (صرف بنانے والی دیکھے گی)','Contact (only the maker sees this)'], size:['سائز','Size'], qty:['تعداد','Quantity'], by:['کب تک چاہیے؟','Needed by'], note:['کوئی خاص بات؟ (اختیاری)','Anything special? (optional)'], custom:['اپنا ناپ','Custom'],
+  orderH:['آرڈر کی درخواست بھیجیں','Send an order request'], name:['آپ کا نام','Your name'], contact:['رابطہ (صرف بنانے والی دیکھے گی)','Contact (only the maker sees this)'], size:['سائز','Size'], qty:['تعداد','Quantity'], by:['کب تک چاہیے؟','Needed by'], note:['کوئی خاص بات؟ (اختیاری)','Anything special? (optional)'], custom:['اپنا ناپ','Custom'], std:['عام سائز','Standard'],
   send:['آرڈر بھیجیں','Send order'], total:['کل','Total'], cod:['ادائیگی بنانے والی سے طے ہوگی۔ یہاں کوئی رقم نہیں لی جاتی۔','You agree payment with the maker. No money is taken here.'],
   sentH:['آرڈر بھیج دیا گیا','Order sent'], sentP:['یہ کوڈ محفوظ رکھیں۔ اس سے جواب دیکھ سکتے ہیں:','Keep this code. Use it to see the maker’s answer:'], see:['آرڈر دیکھیں','See my order'],
   trackH:['اپنا آرڈر دیکھیں','Track your order'], code:['آرڈر کوڈ','Order code'], find:['تلاش کریں','Find'], notFound:['اس کوڈ کا کوئی آرڈر نہیں ملا۔ کوڈ دوبارہ دیکھیں۔','No order has this code. Check it and try again.'],
@@ -68,6 +68,6 @@ const T = {
   takeH:['آفر کھاتے میں لکھیں','Save this offer to your khata'], takeWarn:['یاد رہے: یہ صرف {x} فی گھنٹہ ہے۔','Remember: this is only {x} per hour.'], whoName:['ٹھیکیدار کا نام','Middleman’s name'], pieces:['کتنے پیس؟','How many pieces?'],
   need:['یہ خانہ درست بھریں','Please fill this in correctly'], full:['فون میں جگہ کم ہے۔ تصویر کے بغیر کوشش کریں۔','Storage is full. Try again without the photo.'], badPhoto:['یہ تصویر نہیں کھل سکی۔ دوسری چنیں۔','That photo could not be opened. Choose another.'],
   footP:['ڈیمو: نام، نمبر اور آرڈر فرضی ہیں اور اسی فون پر محفوظ رہتے ہیں۔','Demo: names and orders are made up and stay on this device.'], reset:['ڈیمو دوبارہ شروع کریں','Reset demo'], resetQ:['تمام تبدیلیاں مٹا کر ڈیمو نئے سرے سے شروع کریں؟','Clear all changes and start the demo again?'], resetD:['ڈیمو نئے سرے سے شروع','Demo reset'], yes:['جی ہاں','Yes'], no:['نہیں','No'],
-  suit:['سوٹ','Suit'], dupatta:['دوپٹہ','Dupatta'], cushion:['کشن کور','Cushion cover'], bag:['بیگ','Bag'],
+  suit:['سوٹ','Suit'], dupatta:['دوپٹہ','Dupatta'], cushion:['کشن کور','Cushion cover'], bag:['بیگ','Bag'], pot:['برتن','Pot or dish'], basket:['ٹوکری','Basket'], thing:['کوئی اور چیز','Something else'],
   Lahore:['لاہور','Lahore'], Multan:['ملتان','Multan'], Karachi:['کراچی','Karachi'], Islamabad:['اسلام آباد','Islamabad'], Faisalabad:['فیصل آباد','Faisalabad'], Peshawar:['پشاور','Peshawar'], Quetta:['کوئٹہ','Quetta']
 };

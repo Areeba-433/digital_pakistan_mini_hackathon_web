@@ -17,7 +17,7 @@ function incoming(code) {
   if (x.s && safeId(x.s) !== me()) return `<section class="wrap page narrow"><p class="empty-note">${t('otherShop')}</p></section>`;
   // Use her own saved price and hours when we know the product, not the numbers in the link
   const p = db.products.find(p => p.id === x.p), q = Math.max(1, Math.round(num(x.q)));
-  const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: me(), buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, ['M', 'S', 'L', 'XL', 'custom']), qty: q, by: x.d, note: cut(x.n, 140), status: 'new', total: p ? p.price * q : num(x.a), mat: p ? (p.mat + p.extra) * q : num(x.m), hours: p ? p.hours * q : num(x.h) };
+  const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: me(), buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, ['std', 'S', 'M', 'L', 'XL', 'custom']), qty: q, by: x.d, note: cut(x.n, 140), status: 'new', total: p ? p.price * q : num(x.a), mat: p ? (p.mat + p.extra) * q : num(x.m), hours: p ? p.hours * q : num(x.h) };
   incoming.order = o;
   return `${head(t('newOrder'))}<section class="wrap page narrow"><div class="tag plain"><h2>${say(o.title)}</h2>${orderFacts(o)}${tx(o.note) ? `<p class="small">${say(o.note)}</p>` : ''}</div>
   ${known ? `<p class="ok">${t('have')}</p><a class="btn full" href="#/mine/orders">${t('orders')}</a>` : `<button class="btn full" data-act="import">${t('addOrder')}</button>`}</section>`;
@@ -55,7 +55,7 @@ const productsHTML = () => { const l = db.products.filter(p => p.seller === me()
 function productForm(p, isNew) {
   let photo = p.photo;
   const d = dialog(`<h2>${t(isNew ? 'addP' : 'editP')}</h2><form id="pf">${field('title', 'title', { type: 'text', v: tx(p.title) })}<div class="grid">
-    ${pick('shape', 'what', ['suit', 'dupatta', 'cushion', 'bag'], p.shape)}${pick('craft', 'craft', ['embroidery', 'stitching', 'mirror'], p.craft)}
+    ${pick('shape', 'what', ITEMS, p.shape)}${pick('craft', 'craft', CRAFTS, p.craft)}
     ${field('mat', 'matCost', { v: p.mat, unit: 'rs' })}${field('extra', 'extraS', { v: p.extra, unit: 'rs' })}${field('hours', 'hoursS', { v: p.hours, unit: 'hrs', min: 0.25, max: 500 })}${field('rate', 'rateS', { v: p.rate, unit: 'rs', min: 1 })}
     ${field('price', 'price', { v: p.price, unit: 'rs', min: 1 })}${field('days', 'daysL', { v: p.days, min: 1, step: 1, max: 120 })}</div>
     <p id="pw" aria-live="polite"></p>
@@ -64,6 +64,7 @@ function productForm(p, isNew) {
   const f = $('#pf', d), read = () => ({ mat: num(f.mat.value), extra: num(f.extra.value), hours: num(f.hours.value), rate: num(f.rate.value), price: num(f.price.value) });
   const warn = () => { const v = read(), h = realHourly(v.price, v), low = h < v.rate; $('#pw', d).className = low ? 'warn' : 'ok'; $('#pw', d).innerHTML = v.hours ? t(h <= 0 ? 'warnLoss' : low ? 'warnP' : 'okP', { x: rs(h), y: rs(Math.ceil(fairMin(v))) }) : ''; };
   f.oninput = warn; warn();
+  f.shape.onchange = () => f.craft.value = CRAFT_OF[f.shape.value];
   f.photo.onchange = async () => { const file = f.photo.files[0]; if (!file) return; try { photo = await shrink(file); } catch { f.photo.value = ''; toast('badPhoto'); } };
   f.onsubmit = e => {
     e.preventDefault(); const name = f.elements.title.value.trim(); if (!name) return toast('need');
@@ -83,7 +84,7 @@ function shrink(file) {
   });
 }
 function newProduct(price) {
-  const p = { id: 'p' + uid(), seller: me(), title: t(calc.item), craft: 'embroidery', shape: calc.item, pal: (db.products.length + 4) % PAL.length, mat: calcMat(), extra: calc.extra, hours: calc.hours || 1, rate: calc.rate || 150, days: 7 };
+  const p = { id: 'p' + uid(), seller: me(), title: tx(itemName(calc.item)), craft: CRAFT_OF[calc.item], shape: calc.item, pal: (db.products.length + 4) % PAL.length, mat: calcMat(), extra: calc.extra, hours: calc.hours || 1, rate: calc.rate || 150, days: 7 };
   if (price === 'fair') p.mat = calc.mat;
   p.price = price === 'fair' ? priceParts().total : Math.ceil(fairMin(p) / 10) * 10;
   productForm(p, true);

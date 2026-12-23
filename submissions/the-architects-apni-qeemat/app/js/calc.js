@@ -33,7 +33,7 @@ function homeView() {
       <form id="offer" class="card" novalidate>
         ${calc.touched ? '' : `<p class="ex">${t('exNote')}</p>`}
         <div class="grid">
-        ${pick('item', 'what', ['suit', 'dupatta', 'cushion', 'bag'], calc.item)}
+        ${pick('item', 'what', ITEMS, calc.item)}
         ${field('offer', 'offer', { v: calc.offer || '', unit: 'rs' })}
         ${field('hours', 'hours', { v: calc.hours || '', unit: 'hrs', max: 500 })}
         ${field('rate', 'rate', { v: calc.rate || '', unit: 'rs' })}
@@ -66,14 +66,14 @@ function bindHome() {
 }
 function askMessage() {
   const c = cost();
-  return `السلام علیکم!\nآپ نے ایک ${T[calc.item][0]} کے لیے ${n2(calc.offer)} روپے کی پیشکش کی ہے۔ اس کام میں ${h1(calc.hours)} گھنٹے لگتے ہیں${c.mat ? ` اور سامان پر ${n2(c.mat)} روپے خرچ ہوتے ہیں` : ''}۔\nاس حساب سے میری مناسب قیمت ${n2(fairMin(c))} روپے ہے۔ کیا ہم اس قیمت پر بات کر سکتے ہیں؟\nشکریہ`;
+  return `السلام علیکم!\nآپ نے ایک ${itemName(calc.item).ur} کے لیے ${n2(calc.offer)} روپے کی پیشکش کی ہے۔ اس کام میں ${h1(calc.hours)} گھنٹے لگتے ہیں${c.mat ? ` اور سامان پر ${n2(c.mat)} روپے خرچ ہوتے ہیں` : ''}۔\nاس حساب سے میری مناسب قیمت ${n2(fairMin(c))} روپے ہے۔ کیا ہم اس قیمت پر بات کر سکتے ہیں؟\nشکریہ`;
 }
 function takeOffer() {
   const h = realHourly(calc.offer, cost());
   const d = dialog(`<h2>${t('takeH')}</h2>${h < calc.rate ? `<p class="warn">${t('takeWarn', { x: rs(h) })}</p>` : ''}<form id="take">${field('who', 'whoName', { type: 'text' })}<div class="grid">${field('qty', 'pieces', { v: 1, min: 1, step: 1, max: 1000 })}${field('due', 'due', { type: 'date', v: day(14) })}</div><div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
   $('#take', d).onsubmit = e => {
     e.preventDefault(); const f = e.target, q = num(f.qty.value);
-    db.khata.unshift({ id: uid(), owner: me(), kind: 'middleman', who: f.who.value.trim(), item: { ur: `${q} ${T[calc.item][0]}`, en: `${q} × ${T[calc.item][1]}` }, total: calc.offer * q, mat: calcMat() * q, hours: calc.hours * q, due: f.due.value, pays: [] });
+    db.khata.unshift({ id: uid(), owner: me(), kind: 'middleman', who: f.who.value.trim(), item: { ur: `${q} ${itemName(calc.item).ur}`, en: `${q} × ${itemName(calc.item).en}` }, total: calc.offer * q, mat: calcMat() * q, hours: calc.hours * q, due: f.due.value, pays: [] });
     save(); closeDlg(); toast('saved'); go('#/mine/khata');
   };
 }

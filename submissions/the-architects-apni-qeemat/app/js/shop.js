@@ -7,7 +7,7 @@ function goodsHTML() {
 }
 function shopView() {
   return `${head(t('shopH'), t('shopP'), `<a class="btn ghost sm" href="#/track">${t('track')}</a>`)}<section class="wrap page">
-  <form id="filter" class="filters"><div class="seg wide">${['all', 'embroidery', 'stitching', 'mirror'].map(k => `<label><input type="radio" name="craft" value="${k}" ${filter.craft === k ? 'checked' : ''}><span>${t(k)}</span></label>`).join('')}</div>
+  <form id="filter" class="filters"><div class="seg wide">${['all', ...CRAFTS].map(k => `<label><input type="radio" name="craft" value="${k}" ${filter.craft === k ? 'checked' : ''}><span>${t(k)}</span></label>`).join('')}</div>
   <span class="box"><select name="city" aria-label="${t('city')}">${options(['allCities', ...CITIES], filter.city)}</select></span></form>
   <div class="goods" id="goods" aria-live="polite">${goodsHTML()}</div></section>`;
 }
@@ -17,7 +17,7 @@ function bindShop() { $('#filter').onchange = e => { filter[e.target.name] = e.t
 function sharedProduct(code) {
   const o = unpack(code); if (!o || !num(o.p) || !num(o.o)) return null;
   const id = safeId(o.i);
-  return db.products.find(p => p.id === id && p.price === num(o.p)) || { id, seller: safeId(o.s), ...(Object.hasOwn(SELLERS, safeId(o.s)) ? {} : { sn: cut(o.n, 40) || 'Maker', sy: oneOf(o.y, CITIES) }), title: cut(o.t, 60), craft: oneOf(o.c, ['embroidery', 'stitching', 'mirror']), shape: oneOf(o.h, ['suit', 'dupatta', 'cushion', 'bag']), pal: num(o.a) % PAL.length | 0, mat: num(o.m), extra: num(o.e), hours: num(o.o), rate: num(o.r), price: num(o.p), days: num(o.d) || 7 };
+  return db.products.find(p => p.id === id && p.price === num(o.p)) || { id, seller: safeId(o.s), ...(Object.hasOwn(SELLERS, safeId(o.s)) ? {} : { sn: cut(o.n, 40) || 'Maker', sy: oneOf(o.y, CITIES) }), title: cut(o.t, 60), craft: oneOf(o.c, CRAFTS), shape: oneOf(o.h, ITEMS), pal: num(o.a) % PAL.length | 0, mat: num(o.m), extra: num(o.e), hours: num(o.o), rate: num(o.r), price: num(o.p), days: num(o.d) || 7 };
 }
 const productLink = p => linkTo('s', { n: ur(sellerOf(p).name), y: sellerOf(p).city, i: p.id, t: ur(p.title), s: p.seller, c: p.craft, h: p.shape, a: p.pal, m: p.mat, e: p.extra, o: p.hours, r: p.rate, p: p.price, d: p.days });
 const shareProduct = id => { const p = db.products.find(x => x.id === id); messageBox(`${ur(p.title)}\nقیمت: ${n2(p.price)} روپے۔ ہاتھ کا کام، ${h1(p.hours)} گھنٹے کی محنت۔\nقیمت کا پورا حساب دیکھیں اور آرڈر کریں:\n${productLink(p)}`, 'shareH'); };
@@ -35,7 +35,7 @@ function productView(p) {
       <p class="safe">${icon('lock')}<span>${t('privacy')}</span></p></div></div>
     <form id="order" class="card order"><h2>${t('orderH')}</h2><div class="grid">
       ${field('name', 'name', { type: 'text', len: 40, v: tx(me?.name) })}${field('contact', 'contact', { type: 'text', v: me?.contact })}
-      <label class="f"><span>${t('size')}</span><span class="box"><select name="size">${['S', 'M', 'L', 'XL'].map(x => `<option>${x}</option>`).join('')}<option value="custom">${t('custom')}</option></select></span></label>
+      <label class="f"><span>${t('size')}</span><span class="box"><select name="size">${sizesFor(p.shape).map(x => `<option value="${x}">${sizeText(x)}</option>`).join('')}</select></span></label>
       ${field('qty', 'qty', { v: 1, min: 1, step: 1, max: 100 })}${field('by', 'by', { type: 'date', v: day(p.days + 5), attr: `min="${day(1)}"` })}${field('note', 'note', { type: 'text', len: 140, opt: 1 })}</div>
       <div class="between"><p class="tot">${t('total')} <strong id="tot">${rs(p.price)}</strong></p><button class="btn">${t('send')}</button></div><p class="muted small">${t('cod')}</p></form><button class="mini buy" id="buy" type="button"><b>${rs(p.price)}</b><span class="btn sm">${t('orderNow')}</span></button></section>`;
 }
@@ -55,7 +55,7 @@ function bindProduct(p) {
   };
 }
 const stepsHTML = o => o.status === 'declined' ? '' : `<ol class="steps">${['new', 'accepted', 'done'].map((s, i) => `<li class="${i <= ['new', 'accepted', 'done'].indexOf(o.status) ? 'y' : ''}">${t('step_' + s)}</li>`).join('')}</ol>`;
-const sizeText = s => s === 'custom' ? t('custom') : `<bdi>${esc(s)}</bdi>`;
+const sizeText = s => s === 'custom' || s === 'std' ? t(s) : esc(s);
 function trackView(code) {
   const o = code && db.orders.find(x => x.id === code.toUpperCase());
   return `${head(t('trackH'))}<section class="wrap page narrow"><form id="track" class="card inline">${field('code', 'code', { type: 'text', len: 8, v: code || '', attr: 'dir="ltr" autocomplete="off"' })}<button class="btn">${t('find')}</button></form>

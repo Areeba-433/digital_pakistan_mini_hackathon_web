@@ -37,8 +37,16 @@ const b = (ur, en) => ({ ur, en });
 const SELLERS = {
   saima: { name: b('صائمہ ہنر', 'Saima Hunar'), city: 'Lahore' },
   noor: { name: b('نور دستکاری', 'Noor Dastkari'), city: 'Multan' },
-  zari: { name: b('زری گھر', 'Zari Ghar'), city: 'Karachi' }
+  zari: { name: b('زری گھر', 'Zari Ghar'), city: 'Karachi' },
+  gul: { name: b('گل دستکاری', 'Gul Handicrafts'), city: 'Peshawar' },
+  ammi: { name: b('امی کا کچن', 'Ammi’s Kitchen'), city: 'Faisalabad' }
 };
+// What she makes, and the craft each item usually belongs to
+const CRAFT_OF = { suit: 'embroidery', dupatta: 'embroidery', cushion: 'embroidery', bag: 'embroidery', pot: 'utensils', basket: 'handicraft', jewellery: 'jewellery', food: 'food', thing: 'handicraft' };
+const ITEMS = Object.keys(CRAFT_OF), CRAFTS = ['embroidery', 'stitching', 'mirror', 'utensils', 'handicraft', 'jewellery', 'food'];
+const itemName = k => k === 'thing' ? { ur: 'چیز', en: 'Item' } : { ur: T[k][0], en: T[k][1] };
+// Only clothes come in S to XL
+const sizesFor = shape => shape === 'suit' ? ['S', 'M', 'L', 'XL', 'custom'] : ['std', 'custom'];
 const CITIES = ['Lahore', 'Multan', 'Karachi', 'Islamabad', 'Faisalabad', 'Peshawar', 'Quetta'];
 // Accounts live only in this browser. The scrambled PIN keeps it out of plain sight; it is not real security.
 function scramble(pin, salt) {
@@ -52,11 +60,16 @@ const demoUsers = () => [
   account('hina', 'buyer', b('حنا (فرضی)', 'Hina (made up)'), '1234', { contact: 'hina@example.com' })
 ];
 const seed = () => ({
-  users: demoUsers(),
+  v: 2, users: demoUsers(),
   products: [
     { id: 'p1', seller: 'saima', title: b('پھول کڑھائی سوٹ', 'Phool embroidered suit'), craft: 'embroidery', shape: 'suit', pal: 0, mat: 900, extra: 100, hours: 10, rate: 150, price: 2800, days: 7 },
+    { id: 'p8', seller: 'noor', title: b('کاشی گری کا مرتبان', 'Painted pottery jar'), craft: 'utensils', shape: 'pot', pal: 2, mat: 400, extra: 150, hours: 6, rate: 160, price: 1650, days: 8 },
+    { id: 'p9', seller: 'gul', title: b('ہاتھ سے بنی ٹوکری', 'Handmade basket'), craft: 'handicraft', shape: 'basket', pal: 5, mat: 200, extra: 50, hours: 5, rate: 150, price: 1100, days: 4 },
     { id: 'p2', seller: 'noor', title: b('پھلکاری دوپٹہ', 'Phulkari dupatta'), craft: 'embroidery', shape: 'dupatta', pal: 1, mat: 600, extra: 80, hours: 9, rate: 160, price: 2350, days: 6 },
+    { id: 'p11', seller: 'ammi', title: b('گھر کا آم کا اچار', 'Homemade mango pickle'), craft: 'food', shape: 'food', pal: 3, mat: 450, extra: 100, hours: 2, rate: 150, price: 950, days: 6 },
     { id: 'p3', seller: 'zari', title: b('شیشے والا کشن کور', 'Mirror-work cushion cover'), craft: 'mirror', shape: 'cushion', pal: 2, mat: 250, extra: 50, hours: 4, rate: 150, price: 1000, days: 4 },
+    { id: 'p10', seller: 'zari', title: b('کانچ کی چوڑیاں', 'Glass bangles'), craft: 'jewellery', shape: 'jewellery', pal: 4, mat: 350, extra: 50, hours: 3, rate: 150, price: 950, days: 3 },
+    { id: 'p7', seller: 'noor', title: b('مٹی کی ہانڈی', 'Clay cooking pot'), craft: 'utensils', shape: 'pot', pal: 1, mat: 250, extra: 100, hours: 3, rate: 150, price: 900, days: 5 },
     { id: 'p4', seller: 'saima', title: b('سادہ سلا ہوا سوٹ', 'Plain stitched suit'), craft: 'stitching', shape: 'suit', pal: 3, mat: 150, extra: 50, hours: 5, rate: 150, price: 1050, days: 3 },
     { id: 'p5', seller: 'zari', title: b('کڑھائی والا بیگ', 'Embroidered bag'), craft: 'embroidery', shape: 'bag', pal: 4, mat: 300, extra: 50, hours: 5, rate: 150, price: 1250, days: 5 },
     { id: 'p6', seller: 'noor', title: b('سندھی کڑھائی دوپٹہ', 'Sindhi embroidered dupatta'), craft: 'embroidery', shape: 'dupatta', pal: 5, mat: 700, extra: 80, hours: 8, rate: 160, price: 2250, days: 6 }
@@ -69,7 +82,10 @@ const seed = () => ({
   ]
 });
 // Data saved before accounts existed gets the demo accounts added
-const load = () => { const d = store.get(KEY, null); if (!d) return seed(); if (!d.users) { d.users = demoUsers(); for (const o of d.orders) if (o.id === 'DEMO1') o.buyerId = 'hina'; } return d; };
+const load = () => { const d = store.get(KEY, null); if (!d) return seed(); if (!d.users) { d.users = demoUsers(); for (const o of d.orders) if (o.id === 'DEMO1') o.buyerId = 'hina'; }
+  // Version 2 added utensils, handicrafts, jewellery and food
+  if (d.v !== 2) { d.products.push(...seed().products.filter(p => ['p7', 'p8', 'p9', 'p10', 'p11'].includes(p.id) && !d.products.some(x => x.id === p.id))); d.v = 2; }
+  return d; };
 let db = load();
 const save = () => store.set(KEY, db);
 let calc = store.get(KEY + '-calc', { item: 'suit', offer: 500, hours: 8, own: true, mat: 200, rate: 150, extra: 0, profit: 10, touched: false });
@@ -110,9 +126,14 @@ const PHOTO = {
   p2: ['Chiswick Chap', 'CC BY-SA 4.0', 'A_Phulkari_with_traditional_flower_pattern_on_unworked_background.jpg'],
   p3: ['Thilagalakshmi', 'CC BY-SA 4.0', 'CUSHON_COVER-EMBROIDERY.JPG'],
   p4: ['Pakwaseb', 'CC BY-SA 3.0', 'Saraiki_Kurta.jpg'],
-  p6: ['Jainamishra, Wovensouls Collection', 'CC BY-SA 4.0', 'Traditional_Sindh_Shawl_courtesy_the_Wovensouls_Collection,_Singapore.jpg']
+  p6: ['Jainamishra, Wovensouls Collection', 'CC BY-SA 4.0', 'Traditional_Sindh_Shawl_courtesy_the_Wovensouls_Collection,_Singapore.jpg'],
+  p7: ['siaosiao', 'CC BY-SA 2.0', 'Chinese_Clay_Pots.jpg'],
+  p8: ['Neek-Theri', 'CC BY-SA 4.0', 'Blue_Pottery_painted_object.jpg'],
+  p9: ['Mjtommey', 'CC BY-SA 3.0', 'Handmade_basket_kudzu.jpg'],
+  p10: ['schwiki', 'CC BY-SA 4.0', 'Multicolor_Glass_Bangles_Gangotri_WTK20150915-DSC_4117.jpg'],
+  p11: ['Miansari66', 'CC0 1.0', 'Mango_Pickle_Home_Made_Style.JPG']
 };
-const photoCredit = p => { const c = !p.photo && Object.hasOwn(PHOTO, p.id) && PHOTO[p.id]; return c ? `<p class="credit">${t('sample')} <a href="https://commons.wikimedia.org/wiki/File:${encodeURI(c[2])}" target="_blank" rel="noopener"><bdi>${c[0]}</bdi></a> · <a href="https://creativecommons.org/licenses/${c[1].slice(3).toLowerCase().replace(' ', '/')}/" target="_blank" rel="noopener license"><bdi>${c[1]}</bdi></a></p>` : ''; };
+const photoCredit = p => { const c = !p.photo && Object.hasOwn(PHOTO, p.id) && PHOTO[p.id]; return c ? `<p class="credit">${t('sample')} <a href="https://commons.wikimedia.org/wiki/File:${encodeURI(c[2])}" target="_blank" rel="noopener"><bdi>${c[0]}</bdi></a> · <a href="https://creativecommons.org/${c[1] === 'CC0 1.0' ? 'publicdomain/zero/1.0' : 'licenses/' + c[1].slice(3).toLowerCase().replace(' ', '/')}/" target="_blank" rel="noopener license"><bdi>${c[1]}</bdi></a></p>` : ''; };
 function art(p) {
   if (!p.photo && Object.hasOwn(PHOTO, p.id)) return `<img src="img/${p.id}.webp" alt="${esc(tx(p.title))}" loading="lazy" width="500" height="500">`;
   if (p.photo) return `<img src="${esc(p.photo)}" alt="${esc(tx(p.title))}" loading="lazy">`;
@@ -126,7 +147,12 @@ function art(p) {
     suit: `<path ${f} d="M78 42l28-10q14 14 28 0l28 10 34 72-24 11-20-38 12 128H76L88 87l-20 38-24-11z"/><path ${m} d="M104 33q16 15 32 0l5 64H99zM79 184h82l3 31H76z"/><path ${m} d="M54 93l24 11-10 21-24-11zM186 93l-24 11 10 21 24-11z"/><path ${st} d="M104 34q16 17 32 0M120 48v46M79 181h82"/>`,
     dupatta: `<path ${f} d="M52 34h94q30 4 24 40l-12 60 26 78H92L70 120z"/><path ${m} d="M52 34h94q12 2 18 9H54zM80 172h91l13 40H92zM54 46h22l22 126H86L70 120z"/><path ${st} d="M80 60q34 34 24 104M112 56q34 46 22 108"/><path d="M92 212v12M104 212v12M116 212v12M128 212v12M140 212v12M152 212v12M164 212v12M176 212v12" stroke="${c}" stroke-width="3"/>`,
     cushion: `<path ${f} d="M44 48q76 16 152 0-14 72 0 152-76-16-152 0 14-80 0-152z"/><path ${m} d="M75 76h90v96H75z"/><path ${st} d="M64 66q56 8 112 0-7 56 0 116-56-8-112 0 7-60 0-116z"/>`,
-    bag: `<path d="M84 96q0-62 36-62t36 62" fill="none" stroke="${d}" stroke-width="8"/><path ${f} d="M56 88h128l14 122H42z"/><path ${m} d="M62 118h116l7 60H55z"/><path ${st} d="M60 106h120M52 192h136"/>`
+    bag: `<path d="M84 96q0-62 36-62t36 62" fill="none" stroke="${d}" stroke-width="8"/><path ${f} d="M56 88h128l14 122H42z"/><path ${m} d="M62 118h116l7 60H55z"/><path ${st} d="M60 106h120M52 192h136"/>`,
+    pot: `<path ${f} d="M84 70h72q-4 18 14 30 30 20 30 56 0 54-80 54t-80-54q0-36 30-56 18-12 14-30z"/><path ${m} d="M42 138h156q4 26-6 40H48q-10-14-6-40z"/><path d="M78 56h84v16H78zM110 42h20v14h-20z" fill="${d}"/><path ${st} d="M48 130h144M54 186h132"/>`,
+    basket: `<path d="M70 110q0-72 50-72t50 72" fill="none" stroke="${d}" stroke-width="9"/><path ${f} d="M44 104h152l-18 104H62z"/><path ${m} d="M49 128h142l-5 30H54z"/><path ${st} d="M48 116h144M58 170h124M61 188h118"/>`,
+    jewellery: `<path ${f} d="M120 44a76 76 0 1 1 0 152a76 76 0 1 1 0-152zM120 68a52 52 0 1 0 0 104a52 52 0 1 0 0-104z"/><circle cx="120" cy="120" r="64" fill="none" stroke="${c}" stroke-width="10" stroke-dasharray="1 15.750" stroke-linecap="round"/><circle cx="120" cy="120" r="74" fill="none" stroke="${d}" stroke-width="3"/><circle cx="120" cy="120" r="54" fill="none" stroke="${d}" stroke-width="3"/>`,
+    food: `<path ${f} d="M76 82h88q16 10 16 34v70q0 20-20 20H80q-20 0-20-20v-70q0-24 16-34z"/><path ${m} d="M60 122h120v48H60z"/><path d="M74 52h92v26H74z" fill="${d}"/><path ${st} d="M66 114h108M66 178h108"/>`,
+    thing: `<path ${f} d="M52 100h136v106H52z"/><path ${m} d="M44 78h152v30H44z"/><path d="M112 78h16v128h-16z" fill="${c}"/><path d="M120 78q-42-6-34-32 26-6 34 32 8-38 34-32 8 26-34 32z" fill="${d}"/>`
   };
   const body = (S[p.shape] || S.suit), shape = body.match(/<path fill="#[^>]*? d="([^"]+)"/)[1];
   return `<svg viewBox="0 0 240 240" role="img" aria-label="${esc(tx(p.title))}"><defs><pattern id="${id}" width="30" height="30" patternUnits="userSpaceOnUse" patternTransform="scale(.72)"><rect width="30" height="30" fill="${a}"/>${motif}</pattern><linearGradient id="${id}f" spreadMethod="reflect" x2=".24"><stop stop-color="#fff" stop-opacity=".13"/><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient></defs><rect width="240" height="240" fill="${bg}"/><path d="M26 240V112q0-44 40-66 36-16 54-38 18 22 54 38 40 22 40 66v128z" fill="#fff" opacity=".42"/><path d="${shape}" transform="translate(7 8)" opacity=".16"/>${body}<path d="${shape}" fill="url(#${id}f)"/></svg>`;
