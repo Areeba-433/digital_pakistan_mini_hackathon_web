@@ -13,7 +13,7 @@
 The design comes from phulkari, embroidery done by hand in Punjab: madder-red cloth and marigold silk. On her results, **green means fairly paid**. An hour that is not paid at her rate stays pale, so she can see the gap before reading a word.
 
 ## The problem
-Many women in Pakistan stitch and embroider at home and are paid per piece. They do not see what that means per hour, so it is hard to judge or negotiate a middleman's offer. They also have few direct buyers and often no clear record of money owed.
+Many women in Pakistan run small businesses from home: they stitch, embroider, make utensils and handicrafts, string jewellery or cook. Many are paid per piece. They do not see what that means per hour, so it is hard to judge or negotiate a middleman's offer. They also have few direct buyers and often no clear record of money owed.
 
 About 3.59 million women in Pakistan did home-based work in 2017/18 ([WIEGO Statistical Brief No. 26](https://wiego.org/wp-content/uploads/2021/02/WIEGO_Statistical_Brief_N26_Pakistan_final.pdf)).
 
@@ -25,8 +25,8 @@ An Urdu-first web app that follows one path:
 **Check an offer → ask for a fair price → list a product → accept a direct order → track the payment**
 
 ## Who benefits
-- **Main user:** women in Lahore who stitch or embroider at home for piece-rate pay.
-- **Supporting user:** families, students and small boutiques who want handmade clothes at a clear price.
+- **Main user:** women in Pakistan who make things at home to sell: clothes, utensils, handicrafts, jewellery or food. Our example, Saima, stitches suits in Lahore.
+- **Supporting user:** families, students and small boutiques who want handmade things at a clear price.
 
 ## How to test it
 **Run it:** open `app/index.html` in a browser. There is nothing to install. To test offline mode too, run `python -m http.server 8000` inside `app` and open `http://localhost:8000`.
@@ -46,7 +46,7 @@ The app opens in Urdu. Press **English** at the top to switch.
 2. Press **Ask for a better price** to see the Urdu reply. The app never sends it for you.
 3. **Fair price:** change the hours, rate and profit, then press **List it at this price** and log in or register as a business owner.
 4. In the product form, type a very low price to see the warning.
-5. **Shop:** open "Phool embroidered suit" and send an order. Keep the code you get.
+5. **Shop:** filter by craft, such as Utensils or Handicrafts. Then open "Phool embroidered suit" and send an order. Keep the code you get.
 6. Log in as `saima`. **My work → Orders:** accept the order and enter an advance.
 7. **My work → Khata:** the order is already there. Add a payment and see the balance change.
 8. **Shop → Track my order:** enter the code to see the maker's answer on a Sent, Accepted, Completed timeline. Or register as a buyer before ordering, and the order appears in **My orders** by itself.
@@ -61,7 +61,7 @@ The app opens in Urdu. Press **English** at the top to switch.
 
 **Good to know:** this is a prototype with no server. Data is saved in each browser, and links carry a product, order or reply to another phone. A shared link shows a drawing instead of the maker's own photo. An order link contains the buyer's contact, so it should go only to the maker. Accounts are also saved only in that browser. They keep each person's screens separate but are not real security, so please do not use an important PIN. The next step is a shared online database with proper accounts.
 
-**Built for slow internet:** the whole app is about 470 KB, including photos, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
+**Built for slow internet:** the whole app is about 610 KB, including photos, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
 
 ## Credits
 - Plain HTML, CSS and JavaScript, with no libraries.
@@ -72,6 +72,11 @@ The app opens in Urdu. Press **English** at the top to switch.
   - Cushion cover: [Thilagalakshmi](https://commons.wikimedia.org/wiki/File:CUSHON_COVER-EMBROIDERY.JPG), CC BY-SA 4.0
   - Plain suit: [Pakwaseb](https://commons.wikimedia.org/wiki/File:Saraiki_Kurta.jpg), CC BY-SA 3.0
   - Sindhi dupatta: [Jainamishra, Wovensouls Collection](https://commons.wikimedia.org/wiki/File:Traditional_Sindh_Shawl_courtesy_the_Wovensouls_Collection,_Singapore.jpg), CC BY-SA 4.0
+  - Clay cooking pot: [siaosiao](https://commons.wikimedia.org/wiki/File:Chinese_Clay_Pots.jpg), CC BY-SA 2.0
+  - Painted pottery jar: [Neek-Theri](https://commons.wikimedia.org/wiki/File:Blue_Pottery_painted_object.jpg), CC BY-SA 4.0
+  - Handmade basket: [Mjtommey](https://commons.wikimedia.org/wiki/File:Handmade_basket_kudzu.jpg), CC BY-SA 3.0
+  - Glass bangles: [schwiki](https://commons.wikimedia.org/wiki/File:Multicolor_Glass_Bangles_Gangotri_WTK20150915-DSC_4117.jpg), CC BY-SA 4.0
+  - Mango pickle: [Miansari66](https://commons.wikimedia.org/wiki/File:Mango_Pickle_Home_Made_Style.JPG), CC0
 - The photos are only examples. The photographers and museums have no link to this project, and the pieces shown are not for sale.
 - Icons, the bag drawing and the drawings for new products were made for this project in code.
 - All shops, people and orders are made up. We use no quotes from the Quaid.
