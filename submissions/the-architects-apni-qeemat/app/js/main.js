@@ -45,7 +45,7 @@ const ACT = {
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act],[data-close],[data-go],#lang,#reset,#skip'); if (!el) return;
   if (el.id === 'lang') { lang = lang === 'ur' ? 'en' : 'ur'; store.set(KEY + '-lang', lang); render(); }
-  else if (el.id === 'reset') confirmBox('resetQ', () => { db = seed(); save(); session.set(false); calc = { item: 'suit', offer: 500, hours: 8, own: true, mat: 200, rate: 150, extra: 0, profit: 10, touched: false }; saveCalc(); toast('resetD'); go('#/'); });
+  else if (el.id === 'reset') confirmBox('resetQ', () => { db = seed(); save(); store.set(TRIES, {}); session.set(false); calc = { item: 'suit', offer: 500, hours: 8, own: true, mat: 200, rate: 150, extra: 0, profit: 10, touched: false }; saveCalc(); toast('resetD'); go('#/'); });
   else if (el.id === 'skip') { e.preventDefault(); $('#main').focus(); }
   else if ('close' in el.dataset) closeDlg();
   else if (el.dataset.go) { closeDlg(); go(el.dataset.go); }

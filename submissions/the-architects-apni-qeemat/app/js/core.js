@@ -48,16 +48,45 @@ const itemName = k => k === 'thing' ? { ur: 'چیز', en: 'Item' } : { ur: T[k][
 // Only clothes come in S to XL
 const sizesFor = shape => shape === 'suit' ? ['S', 'M', 'L', 'XL', 'custom'] : ['std', 'custom'];
 const CITIES = ['Lahore', 'Multan', 'Karachi', 'Islamabad', 'Faisalabad', 'Peshawar', 'Quetta'];
-// Accounts live only in this browser. The scrambled PIN keeps it out of plain sight; it is not real security.
+// Accounts live only in this browser. This quick scramble is used for the public demo PINs and for accounts made before PBKDF2 was added.
 function scramble(pin, salt) {
   let h = 2166136261;
   for (let r = 0; r < 500; r++) for (const c of salt + pin) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
   return h.toString(36);
 }
-const account = (id, role, name, pin, more) => { const salt = uid(); return { id, role, name, salt, pin: scramble(pin, salt), ...more }; };
+const quickPin = pin => { const salt = uid(); return { salt, pin: scramble(pin, salt) }; };
+// PBKDF2: a slow, standard hash, so a copied PIN takes real work to guess. k is the number of rounds.
+const ROUNDS = 600000, hex = a => Array.from(new Uint8Array(a), x => x.toString(16).padStart(2, '0')).join('');
+async function slowHash(pin, salt, k) {
+  const enc = new TextEncoder(), key = await crypto.subtle.importKey('raw', enc.encode(pin), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(salt), iterations: k }, key, 256));
+}
+// Browsers offer crypto.subtle only on https, localhost and local files
+async function makePin(pin) {
+  if (!globalThis.crypto?.subtle) return quickPin(pin);
+  const salt = hex(crypto.getRandomValues(new Uint8Array(16)));
+  return { salt, pin: await slowHash(pin, salt, ROUNDS), k: ROUNDS };
+}
+// Five wrong PINs lock that account for one minute, even after a reload
+const TRIES = KEY + '-tries', LOCK = 60000;
+const triesOf = (all, id) => Object.hasOwn(all, id) ? all[id] : { n: 0 };
+const lockLeft = id => { const ms = (triesOf(store.get(TRIES, {}), id).until || 0) - Date.now(); return ms > 0 && ms <= LOCK ? Math.ceil(ms / 1000) : 0; };
+async function checkPin(u, pin) {
+  if (lockLeft(u.id)) return false;
+  // Count the try before checking it, so quick repeated tries cannot slip through
+  const all = store.get(TRIES, {}), n = triesOf(all, u.id).n + 1;
+  all[u.id] = n >= 5 ? { n: 0, until: Date.now() + LOCK } : { n };
+  store.set(TRIES, all);
+  if ((u.k ? await slowHash(pin, u.salt, u.k) : scramble(pin, u.salt)) !== u.pin) return false;
+  const now = store.get(TRIES, {}); delete now[u.id]; store.set(TRIES, now);
+  if (!u.k) await setPin(u.id, pin); // move older accounts to the stronger hash
+  return true;
+}
+async function setPin(id, pin) { const c = await makePin(pin), u = db.users.find(x => x.id === id); if (!u) return false; const old = { ...u }; Object.assign(u, c); if (save()) return true; Object.assign(u, old); return false; }
+const account = (id, role, name, secret, more) => ({ id, role, name, ...secret, ...more });
 const demoUsers = () => [
-  account('saima', 'maker', SELLERS.saima.name, '1234', { city: 'Lahore' }),
-  account('hina', 'buyer', b('حنا (فرضی)', 'Hina (made up)'), '1234', { contact: 'hina@example.com' })
+  account('saima', 'maker', SELLERS.saima.name, quickPin('1234'), { city: 'Lahore' }),
+  account('hina', 'buyer', b('حنا (فرضی)', 'Hina (made up)'), quickPin('1234'), { contact: 'hina@example.com' })
 ];
 const seed = () => ({
   v: 2, users: demoUsers(),
