@@ -141,6 +141,6 @@ function buyerOrder(o) {
   const p = db.products.find(x => x.id === o.pid), s = sellerOf(o.sn ? o : p || o);
   return `<article class="item"><div class="between"><h2>${say(o.title)}</h2><span class="chip ${o.status}">${t(stateKey('st_', o))}</span></div>
   <p class="muted small">${say(s.name)}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${t('code')}: <bdi class="n">${esc(o.id)}</bdi></p>${stepsHTML(o)}
-  <ul class="facts"><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li>${shipFacts(o)}${payFacts(o)}</ul>
+  <ul class="facts"><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li>${totalFact(o)}${shipFacts(o)}${payFacts(o)}</ul>
   ${o.status === 'new' ? `<button class="btn ghost sm" data-act="send-order" data-id="${esc(o.id)}">${t('toMaker')}</button>` : ''}</article>`;
 }

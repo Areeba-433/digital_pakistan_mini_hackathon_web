@@ -93,7 +93,7 @@ async function checkPass(u, pin) {
 // A signature only someone holding this order's secret key can make
 async function signReply(key, x) {
   const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
-  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(JSON.stringify([x.i, x.s, x.f ?? '', x.k ?? '', x.n ?? '', x.v ?? '', x.c ?? ''])))).slice(0, 40);
+  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(JSON.stringify([x.i, x.s, x.f ?? '', x.k ?? '', x.n ?? '', x.v ?? '', x.c ?? '', x.a ?? '', x.w ?? ''])))).slice(0, 40);
 }
 const newKey = () => globalThis.crypto?.subtle ? hex(crypto.getRandomValues(new Uint8Array(16))) : undefined;
 async function setPass(id, pin, strong = true) { const c = await hashPass(pin), u = db.users.find(x => x.id === id); if (!u) return false; const old = { ...u }; Object.assign(u, c, { strong }); if (save()) return true; Object.assign(u, old); return false; }

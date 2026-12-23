@@ -29,13 +29,13 @@ async function tellBuyer(id) {
   // The full address is asked for here, in their private chat, and never stored in the app
   const bill = `قیمت: ${n2(o.total)} روپے۔${o.fee ? ` ڈیلیوری: ${n2(o.fee)} روپے۔ کل: ${n2(grand(o))} روپے۔` : ''}${paid ? ` مل چکے: ${n2(paid)} روپے۔` : ''}`;
   const say = {
-    accepted: `آپ کا آرڈر قبول ہو گیا ہے۔\n${bill}${o.tailor ? '\nبراہِ کرم کپڑا اور ناپ کا سوٹ یا ناپ بھیج دیں۔ دینے کی جگہ یہیں طے کر لیتے ہیں۔' : ''}${!o.ship ? '' : pickup ? '\nملنے کے لیے کوئی محفوظ عوامی جگہ طے کر لیتے ہیں۔' : '\nبراہِ کرم اپنا مکمل پتہ اسی چیٹ میں بھیج دیں۔'}`,
+    accepted: `${o.tailor ? `آپ کا ڈیزائن دیکھ لیا ہے۔ اس میں تقریباً ${h1(o.hours)} گھنٹے لگیں گے۔` : 'آپ کا آرڈر قبول ہو گیا ہے۔'}\n${bill}${o.tailor ? '\nقیمت منظور ہو تو کپڑا اور ناپ کا سوٹ یا ناپ بھیج دیں۔ دینے کی جگہ یہیں طے کر لیتے ہیں۔' : ''}${!o.ship ? '' : pickup ? '\nملنے کے لیے کوئی محفوظ عوامی جگہ طے کر لیتے ہیں۔' : '\nبراہِ کرم اپنا مکمل پتہ اسی چیٹ میں بھیج دیں۔'}`,
     declined: 'معذرت، میں یہ آرڈر ابھی نہیں لے سکتی۔',
     cloth: `آپ کا کپڑا مل گیا ہے، سلائی شروع ہے۔${o.cloth ? `\nجو ملا: ${o.cloth}` : ''}`,
     sent: pickup ? 'آپ کا آرڈر تیار ہے، آپ لے سکتے ہیں۔' : `آپ کا آرڈر روانہ کر دیا گیا ہے۔${o.courier ? ` کوریئر: ${o.courier}۔` : ''}${o.track ? ` ٹریکنگ نمبر: ${o.track}` : ''}`,
     done: 'آپ کا آرڈر مکمل ہو گیا ہے۔ شکریہ!'
   }[o.status];
-  const reply = { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid, c: o.cloth };
+  const reply = { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid, c: o.cloth, ...(o.quoted ? { a: o.total, w: o.hours } : {}) };
   if (o.key) reply.h = await signReply(o.key, reply);
   if (!session.on) return;
   messageBox(`السلام علیکم!\n${ur(o.title)}: ${say}\nآرڈر دیکھیں:`, 'tellH', { link: linkTo('r', reply), to: phoneOf(o.contact) });
@@ -45,44 +45,65 @@ async function receiveReply(code) {
   const x = unpack(code), o = x && db.orders.find(o => o.id === safeId(x.i)), say = k => `<section class="wrap page narrow"><p class="empty-note">${t(k)}</p></section>`;
   if (!o || !['accepted', 'declined', 'cloth', 'sent', 'done'].includes(x.s)) return say(x ? 'notFound' : 'badLink');
   if (o.key && x.h !== await signReply(o.key, x)) return say('fakeReply');
-  if (rank[x.s] < rank[o.status] || (x.s === 'declined' && o.status !== 'new' && o.status !== 'declined')) return trackView(o.id);
+  if (rank[x.s] < rank[o.status] || (x.s === 'declined' && !['new', 'declined'].includes(o.status) && !(o.tailor && o.status === 'accepted'))) return trackView(o.id);
   o.status = x.s;
   if (x.f != null) o.fee = cap(x.f, 20000);
   if (x.v != null) o.paid = cap(x.v, 1e8);
   if (x.k) o.track = trackCode(x.k);
   if (x.n) o.courier = cut(x.n, 30);
   if (x.c) o.cloth = cut(x.c, 60);
+  if (o.tailor && num(x.a)) { o.total = cap(x.a, 1e6); o.hours = cap(x.w, 500) || o.hours; o.quoted = true; }
   save();
   toast('gotReply'); return trackView(o.id);
 }
-const orderFacts = o => `<ul class="facts"><li><span>${t('buyer')}</span><b>${say(o.buyer)}</b></li><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li>${shipFacts(o)}<li><span>${t('payHour')}</span><b>${rs((o.total - o.mat) / o.hours)}</b></li></ul>`;
+const orderFacts = o => `<ul class="facts"><li><span>${t('buyer')}</span><b>${say(o.buyer)}</b></li><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li>${totalFact(o)}${shipFacts(o)}<li><span>${t('payHour')}</span><b>${rs((o.total - o.mat) / o.hours)}</b></li></ul>`;
 const rank = { new: 0, accepted: 1, cloth: 2, sent: 3, done: 4, declined: 5 };
 const ordersHTML = () => { const l = mineOrders().sort((a, b) => rank[a.status] - rank[b.status]); return l.length ? `<div class="list">${l.map(o => `<article class="item"><div class="between"><h2>${say(o.title)}</h2><span class="chip ${o.status}">${t(stateKey('st_', o))}</span></div>
   ${orderFacts(o)}
   <p class="muted small"><bdi>${esc(o.contact)}</bdi>${tx(o.note) ? ` · ${say(o.note)}` : ''}</p>
-  ${o.status === 'new' ? `<div class="row"><button class="btn sm" data-act="accept" data-id="${o.id}">${t('accept')}</button><button class="btn ghost sm" data-act="decline" data-id="${o.id}">${t('decline')}</button></div>` : `<div class="row">${o.tailor && o.status === 'accepted' ? `<button class="btn sm" data-act="cloth" data-id="${o.id}">${t('markCloth')}</button>` : ''}${(o.status === 'accepted' && !o.tailor) || o.status === 'cloth' ? `<button class="btn sm" data-act="sent" data-id="${o.id}">${t(o.ship === 'pickup' ? 'markReady' : 'markSent')}</button>` : ''}${o.status === 'sent' ? `<button class="btn sm" data-act="done" data-id="${o.id}">${t('done')}</button>` : ''}<button class="btn ghost sm" data-act="tell" data-id="${o.id}">${t('tell')}</button></div>`}</article>`).join('')}</div>` : `<p class="empty-note">${t('noOrders')}</p>`; };
+  ${o.status === 'new' ? `<div class="row"><button class="btn sm" data-act="accept" data-id="${o.id}">${t(o.tailor ? 'giveQuote' : 'accept')}</button><button class="btn ghost sm" data-act="decline" data-id="${o.id}">${t('decline')}</button></div>` : `<div class="row">${o.tailor && o.status === 'accepted' ? `<button class="btn sm" data-act="cloth" data-id="${o.id}">${t('markCloth')}</button><button class="btn ghost sm" data-act="decline" data-id="${o.id}">${t('noDeal')}</button>` : ''}${(o.status === 'accepted' && !o.tailor) || o.status === 'cloth' ? `<button class="btn sm" data-act="sent" data-id="${o.id}">${t(o.ship === 'pickup' ? 'markReady' : 'markSent')}</button>` : ''}${o.status === 'sent' ? `<button class="btn sm" data-act="done" data-id="${o.id}">${t('done')}</button>` : ''}<button class="btn ghost sm" data-act="tell" data-id="${o.id}">${t('tell')}</button></div>`}</article>`).join('')}</div>` : `<p class="empty-note">${t('noOrders')}</p>`; };
+// An accepted order goes into the khata. The delivery charge is added to both sides, so her real pay per hour does not change.
+function addKhata(o, adv) {
+  if (db.khata.some(k => k.id === 'K' + o.id)) return;
+  db.khata.unshift({ id: 'K' + o.id, owner: o.seller, kind: 'buyer', who: o.buyer, item: o.title, total: grand(o), fee: o.fee || 0, mat: o.mat + (o.fee || 0), hours: o.hours, due: o.by, pays: adv ? [{ amt: adv, on: day() }] : [] });
+}
+const advField = o => `${field('adv', 'advance', { v: 0, unit: 'rs' })}<p class="muted small">${t('advHelp', { m: rs(o.mat) })}</p>`;
 function acceptOrder(id) {
-  const o = db.orders.find(x => x.id === id), ships = o.ship && o.ship !== 'pickup';
-  const d = dialog(`<h2>${t('acceptH')}</h2><p>${t('acceptP')}</p><form id="acc" novalidate>${ships ? field('fee', 'feeQ', { v: '', unit: 'rs', max: 20000 }) + `<p class="muted small">${o.ship === 'rider' ? `${t('riderTip')} ` : ''}${t('feeHelp', { s: t(o.ship), c: t(o.to) })}</p>` : ''}${field('adv', 'advance', { v: 0, unit: 'rs' })}<p class="muted small">${t('advHelp', { m: rs(o.mat) })}</p><p class="tot">${t(ships ? 'grand' : 'total')} <strong id="gt"></strong></p><p class="err" role="alert"></p><div class="row"><button class="btn">${t('accept')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
-  const f = $('#acc', d), fee = () => ships ? num(f.fee.value) : 0, show = () => $('#gt', d).innerHTML = rs(o.total + fee());
+  const o = db.orders.find(x => x.id === id), ships = o.ship && o.ship !== 'pickup', rate = db.products.find(p => p.id === o.pid)?.rate || 150;
+  // Tailoring: she sees the design first, then sets the hours and the final price. Money and khata wait until the cloth arrives.
+  const quote = o.tailor ? `<p class="linkbox"><span>${t('design')}: ${say(o.note)}</span></p><div class="grid">${field('hours', 'designHours', { v: o.hours, unit: 'hrs', min: 0.25, max: 500 })}${field('price', 'finalPrice', { v: o.total, unit: 'rs', min: 1 })}</div><p class="small" id="qh" aria-live="polite"></p>` : '';
+  const d = dialog(`<h2>${t(o.tailor ? 'quoteH' : 'acceptH')}</h2><p>${t(o.tailor ? 'quoteP' : 'acceptP')}</p><form id="acc" novalidate>${quote}${ships ? field('fee', 'feeQ', { v: '', unit: 'rs', max: 20000 }) + `<p class="muted small">${o.ship === 'rider' ? `${t('riderTip')} ` : ''}${t('feeHelp', { s: t(o.ship), c: t(o.to) })}</p>` : ''}${o.tailor ? '' : advField(o)}<p class="tot">${t(ships ? 'grand' : 'total')} <strong id="gt"></strong></p><p class="err" role="alert"></p><div class="row"><button class="btn">${t(o.tailor ? 'sendQuote' : 'accept')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
+  const f = $('#acc', d), fee = () => ships ? num(f.fee.value) : 0, total = () => o.tailor ? num(f.price.value) : o.total;
+  const show = () => {
+    $('#gt', d).innerHTML = rs(total() + fee());
+    if (!o.tailor) return;
+    const h = num(f.hours.value), pay = h ? (total() - o.mat) / h : 0, low = pay < rate;
+    $('#qh', d).className = low ? 'warn small' : 'ok small'; $('#qh', d).innerHTML = h ? t(pay <= 0 ? 'warnLoss' : low ? 'warnP' : 'okP', { x: rs(pay), y: rs(Math.ceil(o.mat + h * rate)) }) : '';
+  };
+  // More hours for a harder design raise the price at her own rate, until she types a price herself
+  let follow = true;
+  if (o.tailor) { const h0 = o.hours, p0 = o.total; f.price.oninput = () => follow = false; f.hours.oninput = () => { if (follow) f.price.value = Math.max(0, Math.round(p0 + (num(f.hours.value) - h0) * rate)); }; }
   f.oninput = show; show();
   f.onsubmit = e => {
-    e.preventDefault(); const adv = num(f.adv.value);
+    e.preventDefault(); const adv = o.tailor ? 0 : num(f.adv.value);
+    if (o.tailor && (!num(f.hours.value) || num(f.hours.value) > 500 || !total() || total() > 1e6)) return $('.err', d).textContent = t('quoteNeed');
     if (ships && (f.fee.value.trim() === '' || fee() > 20000)) { f.fee.focus(); return $('.err', d).textContent = t('feeNeed'); }
-    if (adv > o.total + fee()) return $('.err', d).textContent = t('tooMuch');
+    if (adv > total() + fee()) return $('.err', d).textContent = t('tooMuch');
+    if (o.tailor) { o.total = total(); o.hours = num(f.hours.value); o.quoted = true; }
     o.status = 'accepted'; if (ships) o.fee = fee();
-    // The charge is added to both sides of the khata, so her real pay per hour does not change
-    db.khata.unshift({ id: 'K' + o.id, owner: o.seller, kind: 'buyer', who: o.buyer, item: o.title, total: grand(o), fee: o.fee || 0, mat: o.mat + (o.fee || 0), hours: o.hours, due: o.by, pays: adv ? [{ amt: adv, on: day() }] : [] });
-    save(); toast('accepted'); render(); tellBuyer(id);
+    if (!o.tailor) addKhata(o, adv);
+    save(); toast(o.tailor ? 'quoteOk' : 'accepted'); render(); tellBuyer(id);
   };
 }
 // A written record of the cloth protects both sides from a later argument
 function markCloth(id) {
-  const o = db.orders.find(x => x.id === id), d = dialog(`<h2>${t('markCloth')}</h2><p>${t('markClothP')}</p><form id="clo" novalidate>${field('cloth', 'clothQ', { type: 'text', len: 60, attr: `placeholder="${t('clothEg')}"` })}<p class="err" role="alert"></p><div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
+  const o = db.orders.find(x => x.id === id), d = dialog(`<h2>${t('markCloth')}</h2><p>${t('markClothP')}</p><form id="clo" novalidate>${field('cloth', 'clothQ', { type: 'text', len: 60, attr: `placeholder="${t('clothEg')}"` })}${advField(o)}<p class="err" role="alert"></p><div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
   $('#clo', d).onsubmit = e => {
     e.preventDefault(); const cloth = cut(e.target.cloth.value, 60);
     if (!cloth) return $('.err', d).textContent = t('need');
-    o.cloth = cloth; o.status = 'cloth'; save(); toast('clothOk'); render(); tellBuyer(id);
+    const adv = num(e.target.adv.value);
+    if (adv > grand(o)) return $('.err', d).textContent = t('tooMuch');
+    o.cloth = cloth; o.status = 'cloth'; addKhata(o, adv); save(); toast('clothOk'); render(); tellBuyer(id);
   };
 }
 function markSent(id) {

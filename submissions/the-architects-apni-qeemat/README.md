@@ -51,7 +51,7 @@ The app opens in Urdu. Press **English** at the top to switch.
 7. **My work → Khata:** the order is already there, with the delivery charge kept apart from her pay per hour. Add a payment and see the balance change.
 8. **Shop → Track my order:** enter the code to see the maker's answer on an Ordered, Accepted, On its way, Completed timeline, with the delivery charge and tracking number. Or register as a buyer before ordering, and the order appears in **My orders** by itself.
 
-9. **Tailoring:** order "Suit stitching, your cloth" as `hina`. As `saima`, accept it, then press **Cloth received** and write what arrived. Both sides see the same note, so there is no argument later.
+9. **Tailoring:** order "Suit stitching, your cloth" as `hina`. The shop shows only a starting price, because hours depend on the design. As `saima`, press **Give a price**, change the hours for this design and see the price and her real hourly pay change. The buyer sends the cloth only after agreeing. Then press **Cloth received** and write what arrived. Both sides see the same note, so there is no argument later.
 
 **Reset demo** at the bottom of the page restores the sample data.
 
