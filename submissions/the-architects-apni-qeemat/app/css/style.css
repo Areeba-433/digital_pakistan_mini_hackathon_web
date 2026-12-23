@@ -198,3 +198,4 @@ textarea{width:100%;border:1.5px solid var(--line);border-radius:10px;padding:.8
 
 /* The link that travels with a message */
 .linkbox{display:flex;gap:.6rem;align-items:flex-start;background:var(--tint);border-radius:10px;padding:.6rem .9rem;margin-top:.7rem;font-size:.95rem}.linkbox .i{color:var(--wine2);margin-top:.3rem}.linkbox>div{min-width:0}.linkbox summary{cursor:pointer;color:var(--wine2);font-weight:600}.linkbox bdi{display:block;direction:ltr;text-align:left;font:400 .8rem/1.5 Bricolage,sans-serif;overflow-wrap:anywhere;max-height:7.5em;overflow:auto}
+.need{display:flex;flex-wrap:wrap;gap:.6rem 1rem;align-items:center;justify-content:space-between;margin-bottom:1rem}

@@ -47,7 +47,9 @@ function sharedProduct(code) {
 const productLink = p => linkTo('s', { n: ur(sellerOf(p).name), y: sellerOf(p).city, i: p.id, t: ur(p.title), s: p.seller, c: p.craft, h: p.shape, w: p.what, k: p.kind, a: p.pal, o: p.hours, p: p.price, d: p.days });
 const shareProduct = id => { const p = db.products.find(x => x.id === id); messageBox(`${ur(p.title)}\nقیمت: ${n2(p.price)} روپے۔ ہاتھ کا کام، ${h1(p.hours)} گھنٹے کی محنت۔\nتصویر دیکھیں اور آرڈر کریں:`, 'shareH', { link: productLink(p) }); };
 const orderLink = o => linkTo('o', { i: o.id, p: o.pid, t: ur(o.title), s: o.seller, b: cut(o.buyer, 40), c: o.contact, z: o.size, v: o.ship, y: o.to, q: o.qty, d: o.by, n: cut(o.note, 140), a: o.total, h: o.hours });
-const sendOrder = id => { const o = db.orders.find(x => x.id === id); messageBox(`السلام علیکم!\nمیں ${ur(o.title)} کا آرڈر دینا چاہتی/چاہتا ہوں۔ تعداد: ${o.qty}، کل: ${n2(o.total)} روپے۔${o.ship ? ` ڈیلیوری: ${T[o.ship][0]}، ${T[o.to][0]}۔` : ''}\nآرڈر کھولیں:`, 'orderMsgH', { link: orderLink(o) }); };
+// WhatsApp opens the shop's own chat when its number was registered on this phone
+const makerChat = o => { const to = db.users.find(u => u.id === o.seller && !o.sn)?.phone || ''; return { to, note: to ? 'waTo' : o.sn ? 'waPick' : 'waNone' }; };
+const sendOrder = id => { const o = db.orders.find(x => x.id === id); messageBox(`السلام علیکم!\nمیں ${ur(o.title)} کا آرڈر دینا چاہتی/چاہتا ہوں۔ تعداد: ${o.qty}، کل: ${n2(o.total)} روپے۔${o.ship ? ` ڈیلیوری: ${T[o.ship][0]}، ${T[o.to][0]}۔` : ''}\nآرڈر کھولیں:`, 'orderMsgH', { link: orderLink(o), ...makerChat(o) }); };
 
 function productView(p) {
   if (!p) return `<section class="wrap page"><p class="empty-note">${t('none')}</p><a href="#/shop">${t('back')}</a></section>`;

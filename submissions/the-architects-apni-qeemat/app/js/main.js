@@ -41,7 +41,7 @@ const ACT = {
   accept: acceptOrder, decline: id => setOrder(id, 'declined', 'declined'), sent: markSent, done: completeOrder,
   add: () => newProduct(), edit: id => productForm(db.products.find(p => p.id === id)),
   del: id => confirmBox('delQ', () => { db.products = db.products.filter(p => p.id !== id); save(); toast('removed'); render(); }),
-  pay: addPayment, remind, share: shareProduct, 'send-order': sendOrder, tell: tellBuyer, import: importOrder, 'new-pin': changePin
+  pay: addPayment, remind, share: shareProduct, 'send-order': sendOrder, tell: tellBuyer, import: importOrder, 'new-pin': changePin, 'my-number': myNumber
 };
 document.addEventListener('click', e => {
   const el = e.target.closest('[data-act],[data-close],[data-go],#lang,#reset,#skip'); if (!el) return;

@@ -7,6 +7,7 @@ const mineKhata = () => db.khata.filter(k => (k.owner || 'saima') === me());
 function studioView(tab = 'orders') {
   const fresh = mineOrders().filter(o => o.status === 'new').length;
   return `${head(t('hello', { n: say(session.user.name) }), '', accountButtons())}<section class="wrap page">
+  ${session.user.phone ? '' : `<div class="warn need"><p>${t('noNumber')}</p><button class="btn sm" data-act="my-number">${t('addNumber')}</button></div>`}
   <nav class="sub">${['orders', 'products', 'khata'].map(k => `<a href="#/mine/${k}" ${k === tab ? 'aria-current="page"' : ''}>${t(k)}${k === 'orders' && fresh ? ` <em class="n">${fresh}</em>` : ''}</a>`).join('')}</nav>
   ${{ orders: ordersHTML, products: productsHTML, khata: khataHTML }[tab]()}</section>`;
 }
@@ -33,7 +34,7 @@ function tellBuyer(id) {
     sent: pickup ? 'آپ کا آرڈر تیار ہے، آپ لے سکتے ہیں۔' : `آپ کا آرڈر روانہ کر دیا گیا ہے۔${o.courier ? ` کوریئر: ${o.courier}۔` : ''}${o.track ? ` ٹریکنگ نمبر: ${o.track}` : ''}`,
     done: 'آپ کا آرڈر مکمل ہو گیا ہے۔ شکریہ!'
   }[o.status];
-  messageBox(`السلام علیکم!\n${ur(o.title)}: ${say}\nآرڈر دیکھیں:`, 'tellH', { link: linkTo('r', { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid }) });
+  messageBox(`السلام علیکم!\n${ur(o.title)}: ${say}\nآرڈر دیکھیں:`, 'tellH', { link: linkTo('r', { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid }), to: phoneOf(o.contact) });
 }
 // The buyer opens the maker's answer
 function receiveReply(code) {
@@ -152,5 +153,5 @@ function addPayment(id) {
 }
 function remind(id) {
   const k = db.khata.find(x => x.id === id), left = k.total - paidOf(k);
-  messageBox(`السلام علیکم!\n${ur(k.item)} کے ${n2(k.total)} روپے میں سے ${n2(paidOf(k))} روپے مل چکے ہیں اور ${n2(left)} روپے باقی ہیں۔\nبراہِ کرم بقایا رقم جلد ادا کر دیں۔ شکریہ`);
+  messageBox(`السلام علیکم!\n${ur(k.item)} کے ${n2(k.total)} روپے میں سے ${n2(paidOf(k))} روپے مل چکے ہیں اور ${n2(left)} روپے باقی ہیں۔\nبراہِ کرم بقایا رقم جلد ادا کر دیں۔ شکریہ`, 'msgH', { to: phoneOf(db.orders.find(o => 'K' + o.id === id)?.contact) });
 }

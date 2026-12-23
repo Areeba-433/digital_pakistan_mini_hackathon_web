@@ -5,6 +5,10 @@ const pinField = (name, label, auto) => field(name, label, { type: 'password', l
 // Urdu keyboards type ۱۲۳۴, so turn those into 1234
 const digits = s => String(s).trim().replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632);
 
+// Pakistani mobile numbers in any usual form become 923XXXXXXXXX, the form WhatsApp links need
+const phoneOf = s => { const m = digits(s ?? '').replace(/[\s()+-]/g, '').match(/^(?:0092|92|0)?(3\d{9})$/); return m ? '92' + m[1] : ''; };
+const phoneField = v => `${field('phone', 'phone', { type: 'tel', len: 20, v, attr: 'dir="ltr" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX"' })}<p class="muted small">${t('phoneHelp')}</p>`;
+
 const loginView = () => `${head(t('loginH'), t(timedOut ? 'autoOut' : 'loginP'))}<section class="wrap page"><div class="check">
   <form id="login" class="card" novalidate>${userField('')}${pinField('pin', 'pin', 'current-password')}<p class="err" id="lerr" role="alert"></p><button class="btn full" id="go">${t('login')}</button>
   <p class="hint">${t('demoH')}</p><div class="row"><button type="button" class="btn ghost sm" data-demo="saima">${t('demoMaker')}</button><button type="button" class="btn ghost sm" data-demo="hina">${t('demoBuyer')}</button></div></form>
@@ -46,7 +50,15 @@ function checkIdle(active) {
 }
 
 // The two buttons at the top of both dashboards
-const accountButtons = () => `<div class="row"><button class="btn ghost sm" data-act="new-pin">${t('newPin')}</button><button class="btn ghost sm" id="out">${t('logout')}</button></div>`;
+const accountButtons = () => `<div class="row">${session.maker ? `<button class="btn ghost sm" data-act="my-number">${t('myNumber')}</button>` : ''}<button class="btn ghost sm" data-act="new-pin">${t('newPin')}</button><button class="btn ghost sm" id="out">${t('logout')}</button></div>`;
+function myNumber() {
+  const u = session.user, d = dialog(`<h2>${t('myNumber')}</h2><form id="num" novalidate>${phoneField(u.phone ? '0' + u.phone.slice(2) : '')}<p class="err" role="alert"></p><div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
+  $('#num', d).onsubmit = e => {
+    e.preventDefault(); const phone = phoneOf(e.target.phone.value);
+    if (!phone) return $('.err', d).textContent = t('phoneBad');
+    session.user.phone = phone; save(); closeDlg(); toast('saved'); render();
+  };
+}
 function changePin() {
   const d = dialog(`<h2>${t('newPin')}</h2><form id="npin" novalidate>${pinField('old', 'pinOld', 'current-password')}<div class="grid">${pinField('pin', 'pinNext', 'new-password')}${pinField('pin2', 'pinAgain', 'new-password')}</div><p class="err" id="nerr" role="alert"></p><div class="row"><button class="btn">${t('newPin')}</button><button type="button" class="btn ghost" data-close>${t('no')}</button></div></form>`);
   const f = $('#npin', d), btn = $('.btn', f), id = me();
@@ -72,7 +84,7 @@ let reg = {};
 const joinView = role => `${head(t('joinH'), t('joinP'))}<section class="wrap page narrow"><form id="join" class="card" novalidate>
   <fieldset class="f"><legend>${t('iAm')}</legend><div class="seg">${['maker', 'buyer'].map(r => `<label><input type="radio" name="role" value="${r}" ${r === role ? 'checked' : ''}><span>${t('role_' + r)}</span></label>`).join('')}</div></fieldset>
   ${field('full', role === 'maker' ? 'shopName' : 'name', { type: 'text', len: 40, v: reg.full })}
-  ${role === 'maker' ? pick('city', 'city', CITIES, reg.city) : field('contact', 'contact', { type: 'text', v: reg.contact })}
+  ${role === 'maker' ? pick('city', 'city', CITIES, reg.city) + phoneField(reg.phone) : field('contact', 'contact', { type: 'text', v: reg.contact })}
   ${userField(reg.user)}<p class="muted small">${t('userHelp')}</p>
   <div class="grid">${pinField('pin', 'pinNew', 'new-password')}${pinField('pin2', 'pinAgain', 'new-password')}</div>
   <p class="err" id="jerr" role="alert"></p><button class="btn full" id="make">${t('join')}</button></form>
@@ -85,13 +97,13 @@ function bindJoin() {
     e.preventDefault();
     if ($('#make').disabled) return;
     const d = new FormData(f), v = k => String(d.get(k) || '').trim(), role = v('role'), id = v('user').toLowerCase(), pin = digits(v('pin'));
-    const bad = !v('full') || (role === 'buyer' && !v('contact')) ? 'fillAll' : !/^[a-z0-9]{3,12}$/.test(id) ? 'userBad' : db.users.some(u => u.id === id) || Object.hasOwn(SELLERS, id) ? 'userTaken' : !/^\d{4}$/.test(pin) ? 'pinBad' : pin !== digits(v('pin2')) ? 'pinDiff' : '';
+    const bad = !v('full') || (role === 'buyer' && !v('contact')) ? 'fillAll' : role === 'maker' && !phoneOf(v('phone')) ? 'phoneBad' : !/^[a-z0-9]{3,12}$/.test(id) ? 'userBad' : db.users.some(u => u.id === id) || Object.hasOwn(SELLERS, id) ? 'userTaken' : !/^\d{4}$/.test(pin) ? 'pinBad' : pin !== digits(v('pin2')) ? 'pinDiff' : '';
     if (bad) return $('#jerr').textContent = t(bad);
     $('#make').disabled = true;
     const secret = await makePin(pin);
     if (!f.isConnected) return;
     $('#make').disabled = false;
-    db.users.push(account(id, role, v('full'), secret, role === 'maker' ? { city: v('city') } : { contact: v('contact') }));
+    db.users.push(account(id, role, v('full'), secret, role === 'maker' ? { city: v('city'), phone: phoneOf(v('phone')) } : { contact: v('contact') }));
     if (!save()) { db.users.pop(); return $('#jerr').textContent = t('full'); }
     reg = {}; timedOut = false; session.set(id); toast('welcome'); go('#/mine');
   };
