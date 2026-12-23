@@ -11,7 +11,7 @@ function chrome(page) {
   $('#tabs').innerHTML = nav(1);
   $('#foot').innerHTML = `<div class="wrap between"><p>${t('footP')}</p><button class="btn text sm" id="reset">${t('reset')}</button></div>`;
 }
-let last, pending = null;
+let last, pending = null, draft = null;
 function render() {
   const [page = '', a] = location.hash.replace(/^#\/?/, '').split('/').map(s => { try { return decodeURIComponent(s); } catch { return s; } });
   const nav = { p: 'shop', s: 'shop', shops: 'shop', m: 'shop', r: 'shop', track: session.buyer ? 'track' : 'shop', o: 'mine', join: 'mine' }[page] ?? page, m = $('#main'), tab = ['orders', 'products', 'khata'].includes(a) ? a : 'orders';
@@ -30,6 +30,8 @@ function render() {
   else { m.innerHTML = homeView(); bindHome(); }
   if (last !== undefined && last !== location.hash && !(page === 'mine' && last.startsWith('#/mine')) && !(/^shops?$/.test(page) && /^#\/shops?$/.test(last))) { scrollTo(0, 0); m.focus({ preventScroll: true }); }
   last = location.hash;
+  // Back to the order that was waiting for the login
+  if (draft && page === 'mine' && session.on) return go(draft.hash);
   if (pending && page === 'mine' && session.on) { const f = pending; pending = null; session.maker ? f() : toast('makerOnly'); }
 }
 // Actions that change her shop need a login first; we return to the task afterwards
@@ -54,7 +56,7 @@ document.addEventListener('click', e => {
   else ACT[el.dataset.act](el.dataset.id);
 });
 $('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeDlg(); });
-addEventListener('hashchange', () => { if (!/^#\/(mine|join)/.test(location.hash)) pending = null; render(); });
+addEventListener('hashchange', () => { if (!/^#\/(mine|join)/.test(location.hash)) pending = null; if (draft && !/^#\/(mine|join)/.test(location.hash) && location.hash !== draft.hash) draft = null; render(); });
 // Another tab (for example the buyer's) changed the data
 addEventListener('storage', e => { if (e.key !== KEY) return; syncDb(); if (!$('#dlg').open && ((session.on && location.hash.startsWith('#/mine')) || location.hash.startsWith('#/track/'))) render(); });
 // Never run inside another site's frame, where a hidden page could steal clicks

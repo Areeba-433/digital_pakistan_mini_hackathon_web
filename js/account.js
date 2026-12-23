@@ -10,9 +10,11 @@ const digits = s => String(s).trim().replace(/[۰-۹]/g, d => d.charCodeAt(0) - 
 
 // Pakistani mobile numbers in any usual form become 923XXXXXXXXX, the form WhatsApp links need
 const phoneOf = s => { const m = digits(s ?? '').replace(/[\s()+-]/g, '').match(/^(?:0092|92|0)?(3\d{9})$/); return m ? '92' + m[1] : ''; };
+// A buyer can give a mobile number or an email, but it must be one the maker can really use
+const contactOk = s => !!phoneOf(s) || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(String(s ?? '').trim());
 const phoneField = v => `${field('phone', 'phone', { type: 'tel', len: 20, v, attr: 'dir="ltr" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX"' })}<p class="muted small">${t('phoneHelp')}</p>`;
 
-const loginView = () => `${head(t('loginH'), t(timedOut ? 'autoOut' : 'loginP'))}<section class="wrap page"><div class="check">
+const loginView = () => `${head(t('loginH'), t(timedOut ? 'autoOut' : draft ? 'orderLogin' : 'loginP'))}<section class="wrap page"><div class="check">
   <form id="login" class="card" novalidate>${userField('')}${passField('pass', 'pass', 'current-password')}<p class="err" id="lerr" role="alert"></p><button class="btn full" id="go">${t('login')}</button>
   <p class="hint">${t('demoH')}</p><div class="row"><button type="button" class="btn ghost sm" data-demo="saima">${t('demoMaker')}</button><button type="button" class="btn ghost sm" data-demo="hina">${t('demoBuyer')}</button></div></form>
   <div class="fresh"><h2>${t('newHere')}</h2>${roleCards()}<p class="safe">${icon('lock')}<span>${t('shared')}</span></p></div></div></section>`;
@@ -50,7 +52,7 @@ let timedOut = false, warned = false;
 function checkIdle(active) {
   if (!session.on) return;
   const quiet = Date.now() - lastSeen();
-  if (quiet >= IDLE) { timedOut = true; warned = false; pending = null; reg = {}; session.set(false); return go('#/mine'); }
+  if (quiet >= IDLE) { timedOut = true; warned = false; pending = null; draft = null; reg = {}; session.set(false); return go('#/mine'); }
   if (active === true) { warned = false; if (quiet > 1000) markSeen(); }
   else if (quiet >= IDLE - 30000 && !warned) { warned = true; toast('soonOut'); }
 }
@@ -116,7 +118,7 @@ function bindJoin() {
     e.preventDefault();
     if ($('#make').disabled) return;
     const d = new FormData(f), v = k => String(d.get(k) || '').trim(), role = v('role'), id = v('user').toLowerCase(), pass = digits(v('pass'));
-    const bad = !v('full') || (role === 'buyer' && !v('contact')) ? 'fillAll' : role === 'maker' && !phoneOf(v('phone')) ? 'phoneBad' : !/^[a-z0-9]{3,12}$/.test(id) ? 'userBad' : db.users.some(u => u.id === id) || Object.hasOwn(SELLERS, id) ? 'userTaken' : passProblem(pass, id) || (pass !== digits(v('pass2')) ? 'passDiff' : '');
+    const bad = !v('full') || (role === 'buyer' && !v('contact')) ? 'fillAll' : role === 'maker' && !phoneOf(v('phone')) ? 'phoneBad' : role === 'buyer' && !contactOk(v('contact')) ? 'contactBad' : !/^[a-z0-9]{3,12}$/.test(id) ? 'userBad' : db.users.some(u => u.id === id) || Object.hasOwn(SELLERS, id) ? 'userTaken' : passProblem(pass, id) || (pass !== digits(v('pass2')) ? 'passDiff' : '');
     if (bad) return $('#jerr').textContent = t(bad);
     $('#make').disabled = true;
     const secret = await hashPass(pass);
