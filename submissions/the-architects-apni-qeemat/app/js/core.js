@@ -178,7 +178,7 @@ const head = (h, p, extra = '') => `<header class="band">${phulkari()}<div class
 
 // Product drawings, made in code so the pages stay tiny
 const PAL = [['#e9d9c3', '#8f1d3f', '#e3a72f', '#1f6b4c'], ['#f0d3cf', '#c23b22', '#f2b632', '#7a1f4d'], ['#cfdfe2', '#17486b', '#e8edf0', '#d8602e'], ['#dfe5d3', '#3d6b57', '#f3efe0', '#22483a'], ['#eadcf0', '#4c2a63', '#e2b04a', '#d4527a'], ['#f3dfb8', '#12514b', '#eef3f2', '#e0912f']];
-// Real sample photos from Wikimedia Commons, cropped and made smaller: [photographer, licence, source page]
+// Real sample photos, mostly from Wikimedia Commons, cropped and made smaller: [photographer, licence, source page]
 const PHOTO = {
   p1: ['Josephine Powell, Wereldmuseum', 'CC BY 4.0', 'Collectie_NMvWereldculturen,_TM-3500-9,_Wit_geborduurd_vrouwenhemd._Josephine_Powell_Collection,_voor_1965.jpg'],
   p2: ['Chiswick Chap', 'CC BY-SA 4.0', 'A_Phulkari_with_traditional_flower_pattern_on_unworked_background.jpg'],
@@ -189,9 +189,10 @@ const PHOTO = {
   p8: ['Neek-Theri', 'CC BY-SA 4.0', 'Blue_Pottery_painted_object.jpg'],
   p9: ['Mjtommey', 'CC BY-SA 3.0', 'Handmade_basket_kudzu.jpg'],
   p10: ['schwiki', 'CC BY-SA 4.0', 'Multicolor_Glass_Bangles_Gangotri_WTK20150915-DSC_4117.jpg'],
-  p11: ['Miansari66', 'CC0 1.0', 'Mango_Pickle_Home_Made_Style.JPG']
+  p11: ['Miansari66', 'CC0 1.0', 'Mango_Pickle_Home_Made_Style.JPG'],
+  p12: ['tsuacctnt', 'CC BY 2.0', 'https://www.flickr.com/photos/8842985@N03/633158834']
 };
-const photoCredit = p => { const c = !p.photo && Object.hasOwn(PHOTO, p.id) && PHOTO[p.id]; return c ? `<p class="credit">${t('sample')} <a href="https://commons.wikimedia.org/wiki/File:${encodeURI(c[2])}" target="_blank" rel="noopener"><bdi>${c[0]}</bdi></a> · <a href="https://creativecommons.org/${c[1] === 'CC0 1.0' ? 'publicdomain/zero/1.0' : 'licenses/' + c[1].slice(3).toLowerCase().replace(' ', '/')}/" target="_blank" rel="noopener license"><bdi>${c[1]}</bdi></a></p>` : ''; };
+const photoCredit = p => { const c = !p.photo && Object.hasOwn(PHOTO, p.id) && PHOTO[p.id]; return c ? `<p class="credit">${t('sample')} <a href="${c[2].startsWith('https:') ? c[2] : 'https://commons.wikimedia.org/wiki/File:' + encodeURI(c[2])}" target="_blank" rel="noopener"><bdi>${c[0]}</bdi></a> · <a href="https://creativecommons.org/${c[1] === 'CC0 1.0' ? 'publicdomain/zero/1.0' : 'licenses/' + c[1].slice(3).toLowerCase().replace(' ', '/')}/" target="_blank" rel="noopener license"><bdi>${c[1]}</bdi></a></p>` : ''; };
 function art(p) {
   if (!p.photo && Object.hasOwn(PHOTO, p.id)) return `<img src="img/${p.id}.webp" alt="${esc(tx(p.title))}" loading="lazy" width="500" height="500">`;
   if (p.photo) return `<img src="${esc(p.photo)}" alt="${esc(tx(p.title))}" loading="lazy">`;

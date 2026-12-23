@@ -78,7 +78,7 @@ The app opens in Urdu. Press **English** at the top to switch.
 
 **Limits:** no app is safe from every attack. Without a server, someone who can open the browser's developer tools can still read or change the saved data, including a shop's WhatsApp number. Please do not reuse a password from another account.
 
-**Built for slow internet:** the whole app is about 630 KB, including photos, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
+**Built for slow internet:** the whole app is about 670 KB, including photos, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
 
 ## Credits
 - Plain HTML, CSS and JavaScript, with no libraries.
@@ -94,6 +94,7 @@ The app opens in Urdu. Press **English** at the top to switch.
   - Handmade basket: [Mjtommey](https://commons.wikimedia.org/wiki/File:Handmade_basket_kudzu.jpg), CC BY-SA 3.0
   - Glass bangles: [schwiki](https://commons.wikimedia.org/wiki/File:Multicolor_Glass_Bangles_Gangotri_WTK20150915-DSC_4117.jpg), CC BY-SA 4.0
   - Mango pickle: [Miansari66](https://commons.wikimedia.org/wiki/File:Mango_Pickle_Home_Made_Style.JPG), CC0
+- The sewing machine photo on "Suit stitching, your cloth" is by [tsuacctnt on Flickr](https://www.flickr.com/photos/8842985@N03/633158834), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). We cropped it and made it smaller.
 - The photos are only examples. The photographers and museums have no link to this project, and the pieces shown are not for sale.
 - Icons, the bag drawing and the drawings for new products were made for this project in code.
 - All shops, people and orders are made up. We use no quotes from the Quaid.
