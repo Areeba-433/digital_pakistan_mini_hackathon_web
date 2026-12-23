@@ -48,14 +48,14 @@ The app opens in Urdu. Press **English** at the top to switch.
 2. Press **Ask for a better price** to see the Urdu reply. The app never sends it for you.
 3. **Fair price:** change the hours, rate and profit, then press **List it at this price** and log in or register as a business owner.
 4. In the product form, type a very low price to see the warning. Choose **Something else** to type your own item and craft.
-5. **Shop:** search for a product, shop or city, in Urdu or English, or filter by craft. Switch between **Products** and **Shops**, and open a shop to see everything it sells. Then open "Phool embroidered suit", choose your city and courier, rider or pickup, and send an order. If you are not logged in, the app asks you to log in first and keeps the form you filled in: use `hina`. Keep the code you get.
+5. **Shop:** search for a product, shop or city, in Urdu or English, or filter by craft. Switch between **Products** and **Shops**, and open a shop to see everything it sells. Then open "Phool embroidered suit", choose your city and courier, rider or pickup, and send an order. If you are not logged in, the app asks you to log in first and keeps the form you filled in: use `hina`. A box shows the whole order: press **Confirm order**. Keep the code you get.
 6. Log in as `saima`. **My work → Orders:** accept the order, enter the delivery charge and an advance. A message for the buyer opens. Then press **Mark as sent** and add a tracking number, and later **Mark complete**.
 7. **My work → Khata:** the order is already there, with the delivery charge kept apart from her pay per hour. Add a payment and see the balance change.
 8. **Shop → Track my order:** enter the code to see the maker's answer on an Ordered, Accepted, On its way, Completed timeline, with the delivery charge and tracking number. The order is also in the buyer's **My orders**.
 
 9. **Tailoring:** order "Suit stitching, your cloth" as `hina`. The shop shows only a starting price, because hours depend on the design. As `saima`, press **Give a price**, change the hours for this design and see the price and her real hourly pay change. The buyer sends the cloth only after agreeing. Then press **Cloth received** and write what arrived. Both sides see the same note, so there is no argument later.
 
-**Reset demo** at the bottom of the page restores the sample data.
+**To restore the sample data,** add `#/reset` to the end of the app's address and confirm: https://areeba-433.github.io/digital_pakistan_mini_hackathon_web/#/reset
 
 **Try it with two phones (use the live link):**
 1. Maker's phone: **My work → Products → Share**, and send the link to the buyer.

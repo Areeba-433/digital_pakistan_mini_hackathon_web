@@ -15,8 +15,7 @@ const contactOk = s => !!phoneOf(s) || /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(Stri
 const phoneField = v => `${field('phone', 'phone', { type: 'tel', len: 20, v, attr: 'dir="ltr" inputmode="tel" autocomplete="tel" placeholder="03XX XXXXXXX"' })}<p class="muted small">${t('phoneHelp')}</p>`;
 
 const loginView = () => `${head(t('loginH'), t(timedOut ? 'autoOut' : draft ? 'orderLogin' : 'loginP'))}<section class="wrap page"><div class="check">
-  <form id="login" class="card" novalidate>${userField('')}${passField('pass', 'pass', 'current-password')}<p class="err" id="lerr" role="alert"></p><button class="btn full" id="go">${t('login')}</button>
-  <p class="hint">${t('demoH')}</p><div class="row"><button type="button" class="btn ghost sm" data-demo="saima">${t('demoMaker')}</button><button type="button" class="btn ghost sm" data-demo="hina">${t('demoBuyer')}</button></div></form>
+  <form id="login" class="card" novalidate>${userField('')}${passField('pass', 'pass', 'current-password')}<p class="err" id="lerr" role="alert"></p><button class="btn full" id="go">${t('login')}</button></form>
   <div class="fresh"><h2>${t('newHere')}</h2>${roleCards()}<p class="safe">${icon('lock')}<span>${t('shared')}</span></p></div></div></section>`;
 function bindLogin() {
   const f = $('#login'), btn = $('#go'), err = $('#lerr'), name = () => f.user.value.trim().toLowerCase();
@@ -30,7 +29,6 @@ function bindLogin() {
   };
   const tick = setInterval(show, 500);
   f.user.addEventListener('input', show); show();
-  for (const d of f.querySelectorAll('[data-demo]')) d.onclick = () => { f.user.value = d.dataset.demo; f.pass.value = DEMO_PASS; show(); };
   f.onsubmit = async e => {
     e.preventDefault();
     const u = db.users.find(x => x.id === name());
