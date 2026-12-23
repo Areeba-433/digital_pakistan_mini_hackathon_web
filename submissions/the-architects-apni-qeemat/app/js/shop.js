@@ -1,0 +1,50 @@
+// Public shop, product page, order request and order tracking
+let filter = { craft: 'all', city: 'allCities' };
+const productCard = p => `<a class="good" href="#/p/${esc(p.id)}"><span class="pic">${art(p)}</span><span class="gt">${say(p.title)}</span><span class="gs">${say(SELLERS[p.seller].name)}، ${t(SELLERS[p.seller].city)}</span><b>${rs(p.price)}</b></a>`.replace('،', lang === 'ur' ? '،' : ',');
+function goodsHTML() {
+  const list = db.products.filter(p => (filter.craft === 'all' || p.craft === filter.craft) && (filter.city === 'allCities' || SELLERS[p.seller].city === filter.city));
+  return list.length ? list.map(productCard).join('') : `<p class="empty-note">${t('none')}</p>`;
+}
+function shopView() {
+  return `<section class="wrap page"><div class="between"><h1>${t('shopH')}</h1><a href="#/track">${t('track')}</a></div><p class="muted">${t('shopP')}</p>
+  <form id="filter" class="filters"><div class="seg wide">${['all', 'embroidery', 'stitching', 'mirror'].map(k => `<label><input type="radio" name="craft" value="${k}" ${filter.craft === k ? 'checked' : ''}><span>${t(k)}</span></label>`).join('')}</div>
+  <span class="box"><select name="city" aria-label="${t('city')}">${options(['allCities', 'Lahore', 'Multan', 'Karachi'], filter.city)}</select></span></form>
+  <div class="goods" id="goods" aria-live="polite">${goodsHTML()}</div></section>`;
+}
+function bindShop() { $('#filter').onchange = e => { filter[e.target.name] = e.target.value; $('#goods').innerHTML = goodsHTML(); }; }
+
+function productView(id) {
+  const p = db.products.find(x => x.id === id);
+  if (!p) return `<section class="wrap page"><p class="empty-note">${t('none')}</p><a href="#/shop">${t('back')}</a></section>`;
+  // If she priced below her full rate, show what is really left for labour
+  const left = Math.max(0, p.price - p.mat - p.extra), labour = Math.min(left, p.hours * p.rate), s = SELLERS[p.seller];
+  return `<section class="wrap page"><a class="backl" href="#/shop">${t('back')}</a><div class="prod">
+    <div class="pic big-pic">${art(p)}</div>
+    <div><h1>${say(p.title)}</h1><p class="muted">${say(s.name)}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${t(p.craft)}</p><p class="pp">${rs(p.price)}</p><p class="muted">${t('days', { n: p.days })}</p>
+      <div class="tag plain"><p class="lead">${t('where')}</p>${bar([[t('matCost'), p.mat, 'm'], [t('extraS'), p.extra, 'x'], [t('work', { h: h1(p.hours) }), labour, 'l'], [t('profit'), left - labour, 'p']])}<p class="count">${t('maker', { p: Math.round(left / p.price * 100) })}</p></div>
+      <p class="safe">${icon('lock')}<span>${t('privacy')}</span></p></div></div>
+    <form id="order" class="card order"><h2>${t('orderH')}</h2><div class="grid">
+      ${field('name', 'name', { type: 'text', len: 40 })}${field('contact', 'contact', { type: 'text' })}
+      <label class="f"><span>${t('size')}</span><span class="box"><select name="size">${['S', 'M', 'L', 'XL'].map(x => `<option>${x}</option>`).join('')}<option value="custom">${t('custom')}</option></select></span></label>
+      ${field('qty', 'qty', { v: 1, min: 1, step: 1, max: 100 })}${field('by', 'by', { type: 'date', v: day(p.days + 5), attr: `min="${day(1)}"` })}${field('note', 'note', { type: 'text', len: 140, opt: 1 })}</div>
+      <div class="between"><p class="tot">${t('total')} <strong id="tot">${rs(p.price)}</strong></p><button class="btn">${t('send')}</button></div><p class="muted small">${t('cod')}</p></form></section>`;
+}
+function bindProduct(id) {
+  const p = db.products.find(x => x.id === id), f = $('#order'); if (!f) return;
+  f.qty.oninput = () => $('#tot').innerHTML = rs(p.price * num(f.qty.value));
+  f.onsubmit = e => {
+    e.preventDefault();
+    const d = new FormData(f), q = num(d.get('qty')), code = uid();
+    if (!d.get('name').trim() || !d.get('contact').trim()) return toast('need');
+    db.orders.unshift({ id: code, pid: p.id, title: p.title, seller: p.seller, buyer: d.get('name').trim(), contact: d.get('contact').trim(), size: d.get('size'), qty: q, by: d.get('by'), note: d.get('note').trim(), status: 'new', total: p.price * q, mat: (p.mat + p.extra) * q, hours: p.hours * q });
+    save();
+    dialog(`<h2>${t('sentH')}</h2><p>${t('sentP')}</p><p class="codebig"><bdi>${code}</bdi></p><div class="row"><button class="btn" data-go="#/track/${code}">${t('see')}</button><button class="btn ghost" data-go="#/shop">${t('back')}</button></div>`);
+  };
+}
+const sizeText = s => s === 'custom' ? t('custom') : `<bdi>${esc(s)}</bdi>`;
+function trackView(code) {
+  const o = code && db.orders.find(x => x.id === code.toUpperCase());
+  return `<section class="wrap page narrow"><h1>${t('trackH')}</h1><form id="track" class="card inline">${field('code', 'code', { type: 'text', len: 8, v: code || '', attr: 'dir="ltr" autocomplete="off"' })}<button class="btn">${t('find')}</button></form>
+  ${o ? `<div class="tag plain"><p class="chip ${o.status}">${t('st_' + o.status)}</p><h2>${say(o.title)}</h2><ul class="facts"><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li></ul></div>` : code ? `<p class="empty-note">${t('notFound')}</p>` : ''}</section>`;
+}
+function bindTrack() { $('#track').onsubmit = e => { e.preventDefault(); go('#/track/' + encodeURIComponent(e.target.code.value.trim().toUpperCase())); }; }
