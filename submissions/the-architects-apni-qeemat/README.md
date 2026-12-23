@@ -59,7 +59,16 @@ The app opens in Urdu. Press **English** at the top to switch.
 3. Maker's phone: open that link, log in and press **Add to my orders**. Accept it, then press **Tell the buyer**.
 4. Buyer's phone: open the reply link to see the new status.
 
-**Good to know:** this is a prototype with no server. Data is saved in each browser, and links carry a product, order or reply to another phone. A shared link shows a drawing instead of the maker's own photo. An order link contains the buyer's contact, so it should go only to the maker. Accounts are also saved only in that browser. They keep each person's screens separate but are not real security, so please do not use an important PIN. The next step is a shared online database with proper accounts.
+**Good to know:** this is a prototype with no server. Data is saved in each browser, and links carry a product, order or reply to another phone. A shared link shows a drawing instead of the maker's own photo. An order link contains the buyer's contact, so it should go only to the maker. Accounts are also saved only in that browser. The next step is a shared online database with proper accounts.
+
+**Security, made for shared phones:**
+- Five wrong PINs lock that account for one minute, even after a reload.
+- After 5 minutes without use, the app logs out by itself. It also logs out when the tab closes.
+- PINs are stored as PBKDF2 hashes with a random salt, never as plain numbers. Demo PINs are public and are upgraded at first login.
+- Owners and buyers can change their PIN, and must enter the current one first.
+- The page runs only its own scripts (Content Security Policy).
+
+**Limits:** without a server, someone who can open the browser's developer tools can still read or change the saved data, and a 4-digit PIN is short. Please do not use an important PIN.
 
 **Built for slow internet:** the whole app is about 610 KB, including photos, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
 
