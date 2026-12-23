@@ -36,7 +36,7 @@ function receiveReply(code) {
   if (o.status !== x.s) { o.status = x.s; save(); }
   toast('gotReply'); return trackView(o.id);
 }
-const orderFacts = o => `<ul class="facts"><li><span>${t('buyer')}</span><b>${say(o.buyer)}</b></li><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li><li><span>${t('perHour')}</span><b>${rs((o.total - o.mat) / o.hours)}</b></li></ul>`;
+const orderFacts = o => `<ul class="facts"><li><span>${t('buyer')}</span><b>${say(o.buyer)}</b></li><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li><li><span>${t('payHour')}</span><b>${rs((o.total - o.mat) / o.hours)}</b></li></ul>`;
 const rank = { new: 0, accepted: 1, done: 2, declined: 3 };
 const ordersHTML = () => { const l = mineOrders().sort((a, b) => rank[a.status] - rank[b.status]); return l.length ? `<div class="list">${l.map(o => `<article class="item"><div class="between"><h2>${say(o.title)}</h2><span class="chip ${o.status}">${t('st_' + o.status)}</span></div>
   ${orderFacts(o)}

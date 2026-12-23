@@ -10,7 +10,7 @@ const T = {
   what:['کیا بنا رہی ہیں؟','What are you making?'], offer:['ایک پیس کی آفر','Offer for one piece'], hours:['ایک پیس پر کتنے گھنٹے؟','Hours for one piece'],
   whoMat:['کپڑا اور دھاگہ کون دیتا ہے؟','Who pays for cloth and thread?'], me:['میں خود','I do'], he:['ٹھیکیدار','Middleman'],
   mat:['ایک پیس کے سامان کا خرچ','Material cost for one piece'], rate:['آپ ایک گھنٹے کا کیا لینا چاہتی ہیں؟','What do you want to earn per hour?'],
-  rs:['روپے','Rs'], hrs:['گھنٹے','hours'], perHour:['فی گھنٹہ','per hour'], youEarn:['آپ کی اصل کمائی','Your real pay'],
+  rs:['روپے','Rs'], hrs:['گھنٹے','hours'], perHour:['فی گھنٹہ','per hour'], payHour:['کمائی فی گھنٹہ','Pay per hour'], youEarn:['آپ کی اصل کمائی','Your real pay'],
   low:['یہ آپ کی مقرر کردہ اجرت سے کم ہے','This is below the rate you chose'], loss:['اس آفر میں آپ کو نقصان ہے','You lose money on this offer'], good:['یہ آپ کی مقرر کردہ اجرت کے مطابق ہے','This meets the rate you chose'],
   stitchLow:['{h} میں سے صرف {p} گھنٹوں کی پوری اجرت مل رہی ہے۔','Only {p} of your {h} hours are paid at your rate.'], stitchGood:['آپ کے تمام {h} گھنٹوں کی پوری اجرت مل رہی ہے۔','All {h} of your hours are paid at your rate.'], stitchLoss:['آپ کے {h} گھنٹوں کی کوئی اجرت نہیں مل رہی۔','None of your {h} hours are paid.'],
   paid:['اجرت ملی','Paid'], unpaid:['بغیر اجرت','Unpaid'],
