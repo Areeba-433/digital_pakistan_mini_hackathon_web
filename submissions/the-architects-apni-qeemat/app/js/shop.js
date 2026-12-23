@@ -33,7 +33,7 @@ function productView(p) {
   return `<section class="wrap page"><a class="backl" href="#/shop">${t('back')}</a><div class="prod">
     <div><div class="pic big-pic">${art(p)}</div>${photoCredit(p)}</div>
     <div><h1>${say(p.title)}</h1><p class="muted">${say(s.name)}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${t(p.craft)}</p><p class="pp">${rs(p.price)}</p><p class="muted">${t('days', { n: p.days })}</p>
-      ${owner ? `<div class="tag plain"><p class="lead">${t('where')}</p>${bar([[t('matCost'), p.mat, 'm'], [t('extraS'), p.extra, 'x'], [t('work', { h: h1(p.hours) }), labour, 'l'], [t('profit'), left - labour, 'p']])}<p class="count">${t('maker', { p: Math.round(left / p.price * 100) })}</p></div>` : `<div class="tag plain"><p class="lead">${t('byHand', { h: h1(p.hours) })}</p>${stitches(p.hours, 0).replace('stitches', 'stitches gold')}<p class="count">${t('direct')}</p></div>`}
+      ${owner ? `<div class="tag plain"><p class="lead">${t('where')}</p>${bar([[t('matCost'), p.mat, 'm'], [t('extraS'), p.extra, 'x'], [t('work', { h: h1(p.hours) }), labour, 'l'], [t('profit'), left - labour, 'p']])}<p class="count">${t('maker', { p: Math.round(left / p.price * 100) })}</p></div>` : `<div class="tag plain"><p class="lead">${t('byHand', { h: h1(p.hours) })}</p>${stitches(p.hours, 0).replace('stitches', 'stitches gold')}<p class="count">${t(['embroidery', 'stitching', 'mirror'].includes(p.craft) ? 'oneStitch' : 'oneBar')} ${t('direct')}</p></div>`}
       <p class="safe">${icon('lock')}<span>${t('privacy')}</span></p></div></div>
     <form id="order" class="card order"><h2>${t('orderH')}</h2><div class="grid">
       ${field('name', 'name', { type: 'text', len: 40, v: tx(me?.name) })}${field('contact', 'contact', { type: 'text', v: me?.contact })}

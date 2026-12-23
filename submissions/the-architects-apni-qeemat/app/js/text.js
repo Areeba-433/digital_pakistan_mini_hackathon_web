@@ -36,7 +36,7 @@ const T = {
   allCities:['تمام شہر','All cities'], city:['شہر','City'], craft:['ہنر','Craft'], none:['یہاں ابھی کوئی چیز نہیں۔ دوسرا ہنر یا شہر چنیں۔','Nothing here yet. Try another craft or city.'],
   byHand:['{h} گھنٹے کی محنت','{h} hours of handwork'],
   track:['میرا آرڈر کہاں ہے؟','Track my order'], back:['دکان پر واپس','Back to shop'],
-  where:['آپ کی قیمت کا حساب (صرف آپ دیکھ سکتی ہیں)','How your price adds up (only you see this)'], work:['محنت: {h} گھنٹے','Labour: {h} hours'], maker:['قیمت کا {p}٪ آپ کا ہے، باقی سامان اور خرچ ہے۔ ہمارا کمیشن: 0','{p}% of the price is yours; the rest is materials and costs. Our commission: 0'], direct:['ایک ٹانکا، ایک گھنٹے کی محنت۔ آپ سیدھا بنانے والی سے خریدتے ہیں، ہم کوئی کمیشن نہیں لیتے۔','One stitch is one hour of her work. You buy straight from the maker, and we take no commission.'],
+  where:['آپ کی قیمت کا حساب (صرف آپ دیکھ سکتی ہیں)','How your price adds up (only you see this)'], work:['محنت: {h} گھنٹے','Labour: {h} hours'], maker:['قیمت کا {p}٪ آپ کا ہے، باقی سامان اور خرچ ہے۔ ہمارا کمیشن: 0','{p}% of the price is yours; the rest is materials and costs. Our commission: 0'], oneStitch:['ایک ٹانکا، ایک گھنٹے کی محنت۔','One stitch is one hour of her work.'], oneBar:['ہر نشان ایک گھنٹے کی محنت ہے۔','Each bar is one hour of her work.'], direct:['آپ سیدھا بنانے والی سے خریدتے ہیں، ہم کوئی کمیشن نہیں لیتے۔','You buy straight from the maker, and we take no commission.'],
   days:['تقریباً {n} دن میں تیار','Ready in about {n} days'], privacy:['حفاظت کے لیے بنانے والی کا فون نمبر اور پتہ نہیں دکھایا جاتا۔','For her safety, the maker’s phone number and address are never shown.'],
   sample:['نمونے کی تصویر:','Sample photo:'],
   orderNow:['آرڈر کریں','Order now'],

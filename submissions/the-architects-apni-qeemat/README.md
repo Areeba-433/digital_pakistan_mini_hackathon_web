@@ -5,7 +5,7 @@
 ## Quaid's principle
 **Hard work, self-reliance and fair economic opportunity.** What we built differently because of it:
 
-- **Hard work:** her hours are counted in every price. One stitch on the price tag is one hour, and only the hours paid at her rate are coloured.
+- **Hard work:** her hours are counted in every price. One bar on the price tag is one hour (we call it a stitch on sewn items), and only the hours paid at her rate are coloured.
 - **Self-reliance:** she sets her own hourly rate. The app warns her about low prices but never blocks her. The middleman needs no account, so she does not need his permission to use it.
 - **Fair opportunity:** buyers order straight from the maker, and there is no commission. Buyers see the price and her hours of work; only she sees her costs and profit.
 
