@@ -13,6 +13,7 @@ const say = v => `<bdi>${esc(tx(v))}</bdi>`;
 const $ = (s, r = document) => r.querySelector(s);
 const num = v => { const n = parseFloat(v); return Number.isFinite(n) && n >= 0 ? n : 0; };
 const n2 = n => (Math.round(n * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: n % 1 && Math.abs(n) < 1000 ? 2 : 0, maximumFractionDigits: Math.abs(n) < 1000 ? 2 : 0 });
+const cents = n => Math.round(n * 100) / 100;
 const h1 = n => String(Math.round(n * 10) / 10);
 const rs = n => lang === 'ur' ? `<bdi class="n">${n2(n)}</bdi> روپے` : `<bdi class="n">Rs ${n2(n)}</bdi>`;
 const rsText = n => lang === 'ur' ? `${n2(n)} روپے` : `Rs ${n2(n)}`;
@@ -141,7 +142,16 @@ const load = () => { const d = store.get(KEY, null); if (!d) return seed(); if (
   if (d.v < 4) { if (!d.products.some(p => p.id === 'p12')) d.products.push(seed().products.find(p => p.id === 'p12')); d.v = 4; }
   return d; };
 let db = load();
-const save = () => store.set(KEY, db);
+// If the browser has no space left, say so after any other message
+const save = () => { const ok = store.set(KEY, db); if (!ok) setTimeout(() => toast('full')); return ok; };
+// Another tab changed the data: update our copy in place, so an open box here keeps working and neither tab loses work
+function syncDb() {
+  const d = load();
+  for (const k of ['users', 'products', 'orders', 'khata']) {
+    const old = new Map(db[k].map(x => [x.id, x]));
+    db[k].splice(0, Infinity, ...d[k].map(x => { const o = old.get(x.id); if (!o) return x; for (const f in o) if (!(f in x)) delete o[f]; return Object.assign(o, x); }));
+  }
+}
 let calc = store.get(KEY + '-calc', { item: 'suit', offer: 500, hours: 8, own: true, mat: 200, rate: 150, extra: 0, profit: 10, touched: false });
 const saveCalc = () => store.set(KEY + '-calc', calc);
 // Login lasts only until the tab closes, or until 5 minutes pass without a touch, because many women share a phone

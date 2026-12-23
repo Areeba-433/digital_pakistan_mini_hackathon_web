@@ -56,7 +56,7 @@ document.addEventListener('click', e => {
 $('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeDlg(); });
 addEventListener('hashchange', () => { if (!/^#\/(mine|join)/.test(location.hash)) pending = null; render(); });
 // Another tab (for example the buyer's) changed the data
-addEventListener('storage', e => { if (e.key === KEY && !$('#dlg').open) { db = load(); if (location.hash.startsWith('#/mine') || location.hash.startsWith('#/track')) render(); } });
+addEventListener('storage', e => { if (e.key !== KEY) return; syncDb(); if (!$('#dlg').open && ((session.on && location.hash.startsWith('#/mine')) || location.hash.startsWith('#/track/'))) render(); });
 // Never run inside another site's frame, where a hidden page could steal clicks
 if (self !== top) { document.body.textContent = 'Apni Qeemat cannot be opened inside another page.'; throw new Error('framed'); }
 for (const e of ['pointerdown', 'keydown', 'input', 'scroll']) addEventListener(e, () => checkIdle(true), { capture: true, passive: true });

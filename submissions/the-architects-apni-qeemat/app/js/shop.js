@@ -66,13 +66,13 @@ function productView(p) {
     <div><h1>${say(p.title)}</h1><p class="muted">${p.sn ? say(s.name) : `<a href="#/m/${esc(p.seller)}">${say(s.name)}</a>`}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${p.what && p.what !== tx(p.title) ? say(p.what) + ' · ' : ''}${craftName(p)}</p><p class="pp">${priceText(p)}</p>${p.linked ? `<p class="warn">${t('linked')}</p>` : ''}<p class="muted">${daysText(p)}</p>${p.shape === 'tailor' ? `<p class="ok">${t('tailorT')}</p>` : ''}
       ${owner ? `<div class="tag plain"><p class="lead">${t('where')}</p>${bar([[t('matCost'), p.mat, 'm'], [t('extraS'), p.extra, 'x'], [t('work', { h: h1(p.hours) }), labour, 'l'], [t('profit'), left - labour, 'p']])}<p class="count">${t('maker', { p: Math.round(left / p.price * 100) })}</p></div>` : `<div class="tag plain"><p class="lead">${t(p.shape === 'tailor' ? 'byHandT' : 'byHand', { h: h1(p.hours) })}</p>${stitches(p.hours, 0).replace('stitches', 'stitches gold')}<p class="count">${t(['embroidery', 'stitching', 'mirror'].includes(p.craft) ? 'oneStitch' : 'oneBar')} ${t('direct')}</p></div>`}
       <p class="safe">${icon('lock')}<span>${t('privacy')}</span></p></div></div>
-    <form id="order" class="card order"><h2>${t('orderH')}</h2><div class="grid">
+    ${owner ? `<div class="card order"><p>${t('ownP')}</p><a class="btn" href="#/mine/products">${t('products')}</a></div></section>` : `<form id="order" class="card order"><h2>${t('orderH')}</h2><div class="grid">
       ${field('name', 'name', { type: 'text', len: 40, v: tx(me?.name) })}${field('contact', 'contact', { type: 'text', v: me?.contact })}
       <label class="f"><span>${t('size')}</span><span class="box"><select name="size">${sizesFor(p.shape).map(x => `<option value="${x}">${sizeText(x)}</option>`).join('')}</select></span></label>
       ${field('qty', 'qty', { v: 1, min: 1, step: 1, max: 100 })}${field('by', 'by', { type: 'date', v: day(p.days + 5), attr: `min="${day(1)}"` })}${field('note', p.shape === 'tailor' ? 'noteT' : 'note', { type: 'text', len: 300, opt: p.shape !== 'tailor' })}
       ${pick('to', 'yourCity', ['chooseCity', ...CITIES, 'otherCity'], 'chooseCity')}
       <fieldset class="f shipf"><legend>${t(p.shape === 'tailor' ? 'shipQT' : 'shipQ')}</legend><div class="seg">${SHIPS.map(k => `<label><input type="radio" name="ship" value="${k}" ${k === 'courier' ? 'checked' : ''}><span>${t(k)}</span></label>`).join('')}</div><p class="muted small" id="shipT" aria-live="polite"></p></fieldset></div>
-      <div class="between"><p class="tot">${t(p.shape === 'tailor' ? 'startPrice' : 'total')} <strong id="tot">${rs(p.price)}</strong></p><button class="btn">${t('send')}</button></div><p class="muted small">${t('cod')}</p></form><button class="mini buy" id="buy" type="button"><b>${priceText(p)}</b><span class="btn sm">${t('orderNow')}</span></button></section>`;
+      <div class="between"><p class="tot">${t(p.shape === 'tailor' ? 'startPrice' : 'total')} <strong id="tot">${rs(p.price)}</strong></p><button class="btn">${t('send')}</button></div><p class="muted small">${t('cod')}</p></form><button class="mini buy" id="buy" type="button"><b>${priceText(p)}</b><span class="btn sm">${t('orderNow')}</span></button></section>`}`;
 }
 function bindProduct(p) {
   const f = $('#order'); if (!f) return;
@@ -94,7 +94,7 @@ function bindProduct(p) {
     if (!d.get('name').trim() || !d.get('contact').trim()) return toast('need');
     if (d.get('to') === 'chooseCity') { f.to.focus(); return toast('chooseCity'); }
     db.orders.unshift({ id: code, key: newKey(), buyerId: session.buyer ? session.user.id : '', ...(p.sn ? { sn: p.sn, sy: p.sy } : {}), pid: p.id, title: p.title, seller: p.seller, buyer: cut(d.get('name'), 40), contact: cut(d.get('contact'), 60), size: d.get('size'), ship: oneOf(d.get('ship'), SHIPS), to: d.get('to'), qty: q, by: d.get('by'), note: cut(d.get('note'), 300), ...(p.shape === 'tailor' ? { tailor: true } : {}), status: 'new', total: p.price * q, mat: (p.mat + p.extra) * q, hours: p.hours * q });
-    save();
+    if (!save()) return db.orders.shift();
     dialog(`<h2>${t('sentH')}</h2><p>${t('sentP')}</p><p class="codebig"><bdi>${code}</bdi></p><div class="row"><button class="btn" data-go="${session.buyer ? '#/mine' : '#/track/' + code}">${t('see')}</button><button class="btn ghost" data-go="#/shop">${t('back')}</button></div><p class="hint">${t('toMakerP')}</p><button class="btn ghost full" data-act="send-order" data-id="${code}">${t('toMaker')}</button>`);
   };
 }

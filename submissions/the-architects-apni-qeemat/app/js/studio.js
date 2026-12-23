@@ -1,5 +1,7 @@
 // The maker's private area: orders, products and khata
-const paidOf = k => k.pays.reduce((a, p) => a + p.amt, 0);
+// Rounded to paisa, so 100.1 + 200.2 settles a bill of 300.3
+const paidOf = k => cents(k.pays.reduce((a, p) => a + p.amt, 0));
+const leftOf = k => cents(k.total - paidOf(k));
 const me = () => session.user?.id;
 const mineOrders = () => db.orders.filter(o => o.seller === me());
 // Entries saved before accounts existed belong to the demo maker
@@ -20,7 +22,7 @@ function incoming(code) {
   const p = db.products.find(p => p.id === x.p && p.seller === me()), q = Math.max(1, Math.round(cap(x.q, 100)));
   const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: me(), buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, SIZES), ...((p ? p.shape === 'tailor' : x.j === 1) ? { tailor: true } : {}), ...(x.v ? { ship: oneOf(x.v, SHIPS), to: [...CITIES, 'otherCity'].includes(x.y) ? x.y : 'otherCity' } : {}), qty: q, by: x.d, note: cut(x.n, 300), status: 'new', total: p ? p.price * q : cap(x.a, 1e8), mat: p ? (p.mat + p.extra) * q : 0, hours: p ? p.hours * q : cap(x.h, 5e4), key: /^[0-9a-f]{32}$/.test(x.x) ? x.x : undefined };
   incoming.order = o;
-  return `${head(t('newOrder'))}<section class="wrap page narrow"><div class="tag plain"><h2>${say(o.title)}</h2>${orderFacts(o)}${tx(o.note) ? `<p class="small">${say(o.note)}</p>` : ''}${p ? '' : `<p class="warn">${t('notMine')}</p>`}</div>
+  return `${head(t('newOrder'))}<section class="wrap page narrow"><div class="tag plain"><h2>${say(o.title)}</h2>${orderFacts(o)}${tx(o.note) ? `<p class="small">${say(o.note)}</p>` : ''}${p ? '' : `<p class="warn">${t('notMine')}</p>`}${p && !o.tailor && num(x.a) !== o.total ? `<p class="warn">${t('oldPrice', { x: rs(cap(x.a, 1e8)), y: rs(o.total) })}</p>` : ''}</div>
   ${known ? `<p class="ok">${t('have')}</p><a class="btn full" href="#/mine/orders">${t('orders')}</a>` : `<button class="btn full" data-act="import">${t('addOrder')}</button>`}</section>`;
 }
 function importOrder() { const o = incoming.order; if (!db.orders.some(x => x.id === o.id)) { db.orders.unshift(o); save(); toast('added'); } go('#/mine/orders'); }
@@ -35,7 +37,7 @@ async function tellBuyer(id) {
     sent: pickup ? 'آپ کا آرڈر تیار ہے، آپ لے سکتے ہیں۔' : `آپ کا آرڈر روانہ کر دیا گیا ہے۔${o.courier ? ` کوریئر: ${o.courier}۔` : ''}${o.track ? ` ٹریکنگ نمبر: ${o.track}` : ''}`,
     done: 'آپ کا آرڈر مکمل ہو گیا ہے۔ شکریہ!'
   }[o.status];
-  const reply = { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid, c: o.cloth, ...(o.quoted ? { a: o.total, w: o.hours } : {}) };
+  const reply = { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid, c: o.cloth, a: o.total, ...(o.quoted ? { w: o.hours } : {}) };
   if (o.key) reply.h = await signReply(o.key, reply);
   if (!session.on) return;
   messageBox(`السلام علیکم!\n${ur(o.title)}: ${say}\nآرڈر دیکھیں:`, 'tellH', { link: linkTo('r', reply), to: phoneOf(o.contact) });
@@ -52,7 +54,9 @@ async function receiveReply(code) {
   if (x.k) o.track = trackCode(x.k);
   if (x.n) o.courier = cut(x.n, 30);
   if (x.c) o.cloth = cut(x.c, 60);
-  if (o.tailor && num(x.a)) { o.total = cap(x.a, 1e6); o.hours = cap(x.w, 500) || o.hours; o.quoted = true; }
+  // The maker's price counts, in case she changed it after the buyer opened the page
+  if (num(x.a)) o.total = cap(x.a, 1e8);
+  if (o.tailor && num(x.w)) { o.hours = cap(x.w, 5e4); o.quoted = true; }
   save();
   toast('gotReply'); return trackView(o.id);
 }
@@ -71,7 +75,7 @@ const advField = o => `${field('adv', 'advance', { v: 0, unit: 'rs' })}<p class=
 function acceptOrder(id) {
   const o = db.orders.find(x => x.id === id), ships = o.ship && o.ship !== 'pickup', rate = db.products.find(p => p.id === o.pid)?.rate || 150;
   // Tailoring: she sees the design first, then sets the hours and the final price. Money and khata wait until the cloth arrives.
-  const quote = o.tailor ? `<p class="linkbox"><span>${t('design')}: ${say(o.note)}</span></p><div class="grid">${field('hours', 'designHours', { v: o.hours, unit: 'hrs', min: 0.25, max: 500 })}${field('price', 'finalPrice', { v: o.total, unit: 'rs', min: 1 })}</div><p class="small" id="qh" aria-live="polite"></p>` : '';
+  const quote = o.tailor ? `<p class="linkbox"><span>${t('design')}: ${say(o.note)}</span></p><div class="grid">${field('hours', 'designHours', { v: o.hours, unit: 'hrs', min: 0.25, max: 500 * o.qty })}${field('price', 'finalPrice', { v: o.total, unit: 'rs', min: 1, max: 1e6 * o.qty })}</div><p class="small" id="qh" aria-live="polite"></p>` : '';
   const d = dialog(`<h2>${t(o.tailor ? 'quoteH' : 'acceptH')}</h2><p>${t(o.tailor ? 'quoteP' : 'acceptP')}</p><form id="acc" novalidate>${quote}${ships ? field('fee', 'feeQ', { v: '', unit: 'rs', max: 20000 }) + `<p class="muted small">${o.ship === 'rider' ? `${t('riderTip')} ` : ''}${t('feeHelp', { s: t(o.ship), c: t(o.to) })}</p>` : ''}${o.tailor ? '' : advField(o)}<p class="tot">${t(ships ? 'grand' : 'total')} <strong id="gt"></strong></p><p class="err" role="alert"></p><div class="row"><button class="btn">${t(o.tailor ? 'sendQuote' : 'accept')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
   const f = $('#acc', d), fee = () => ships ? num(f.fee.value) : 0, total = () => o.tailor ? num(f.price.value) : o.total;
   const show = () => {
@@ -86,7 +90,7 @@ function acceptOrder(id) {
   f.oninput = show; show();
   f.onsubmit = e => {
     e.preventDefault(); const adv = o.tailor ? 0 : num(f.adv.value);
-    if (o.tailor && (!num(f.hours.value) || num(f.hours.value) > 500 || !total() || total() > 1e6)) return $('.err', d).textContent = t('quoteNeed');
+    if (o.tailor && (!num(f.hours.value) || num(f.hours.value) > 500 * o.qty || !total() || total() > 1e6 * o.qty)) return $('.err', d).textContent = t('quoteNeed');
     if (ships && (f.fee.value.trim() === '' || fee() > 20000)) { f.fee.focus(); return $('.err', d).textContent = t('feeNeed'); }
     if (adv > total() + fee()) return $('.err', d).textContent = t('tooMuch');
     if (o.tailor) { o.total = total(); o.hours = num(f.hours.value); o.quoted = true; }
@@ -115,7 +119,7 @@ function markSent(id) {
 const trackCode = s => String(s ?? '').replace(/[^\w-]/g, '').slice(0, 30);
 // Before closing an order, ask whether the rest of the money arrived
 function completeOrder(id) {
-  const o = db.orders.find(x => x.id === id), k = db.khata.find(x => x.id === 'K' + id), left = k ? k.total - paidOf(k) : 0;
+  const o = db.orders.find(x => x.id === id), k = db.khata.find(x => x.id === 'K' + id), left = k ? leftOf(k) : 0;
   if (left <= 0) return setOrder(id, 'done', 'completed');
   const d = dialog(`<h2>${t('done')}</h2><p>${t('restQ', { x: rs(left) })}</p><div class="row"><button class="btn" id="paid">${t('restYes')}</button><button class="btn ghost" id="later">${t('restNo')}</button></div><p class="muted small">${t('restHelp')}</p>`);
   $('#paid', d).onclick = () => { k.pays.push({ amt: left, on: day() }); setOrder(id, 'done', 'completed'); };
@@ -176,22 +180,22 @@ function newProduct(price) {
 }
 
 // Late money first, then money still owed, then settled accounts
-const khataRank = k => k.total <= paidOf(k) ? 2 : k.due < day() ? 0 : 1;
+const khataRank = k => leftOf(k) <= 0 ? 2 : k.due < day() ? 0 : 1;
 function khataHTML() {
   const all = mineKhata();
   const got = all.reduce((a, k) => a + paidOf(k), 0), owed = all.reduce((a, k) => a + k.total - paidOf(k), 0), hrs = all.reduce((a, k) => a + k.hours, 0), net = all.reduce((a, k) => a + k.total - k.mat, 0);
   return `<div class="sums"><div><span>${t('got')}</span><b>${rs(got)}</b></div><div class="${owed ? 'due' : ''}"><span>${t('owed')}</span><b>${rs(owed)}</b></div><div><span>${t('realRate')}</span><b>${rs(hrs ? net / hrs : 0)}</b></div></div>
-  ${all.length ? `<div class="list">${[...all].sort((a, b) => khataRank(a) - khataRank(b)).map(k => { const p = paidOf(k), left = k.total - p, late = left > 0 && k.due < day(); return `<article class="item ${late ? 'late' : ''}"><div class="between"><h2>${say(k.who)}</h2><span class="chip ${left <= 0 ? 'done' : late ? 'declined' : 'accepted'}">${left <= 0 ? t('clear') : late ? t('late') : t('due') + ' ' + showDate(k.due)}</span></div>
+  ${all.length ? `<div class="list">${[...all].sort((a, b) => khataRank(a) - khataRank(b)).map(k => { const p = paidOf(k), left = leftOf(k), late = left > 0 && k.due < day(); return `<article class="item ${late ? 'late' : ''}"><div class="between"><h2>${say(k.who)}</h2><span class="chip ${left <= 0 ? 'done' : late ? 'declined' : 'accepted'}">${left <= 0 ? t('clear') : late ? t('late') : t('due') + ' ' + showDate(k.due)}</span></div>
     <p class="muted small">${t(k.kind)} · ${say(k.item)} · ${rs(k.hours ? (k.total - k.mat) / k.hours : 0)} ${t('perHour')}</p>
     <div class="prog" aria-hidden="true"><i style="width:${Math.min(100, p / k.total * 100)}%"></i></div><p class="small">${t('of', { a: rs(k.total), b: rs(p) })}${k.fee ? ` · ${t('withFee', { x: rs(k.fee) })}` : ''}</p>
     ${left > 0 ? `<div class="between"><b class="left">${t('owed')}: ${rs(left)}</b><div class="row"><button class="btn sm" data-act="pay" data-id="${k.id}">${t('addPay')}</button><button class="btn ghost sm" data-act="remind" data-id="${k.id}">${t('remind')}</button></div></div>` : ''}</article>`; }).join('')}</div>` : `<p class="empty-note">${t('noKhata')}</p>`}`;
 }
 function addPayment(id) {
-  const k = db.khata.find(x => x.id === id), left = k.total - paidOf(k);
+  const k = db.khata.find(x => x.id === id), left = leftOf(k);
   const d = dialog(`<h2>${t('addPay')}</h2><p>${say(k.who)} · ${t('owed')}: ${rs(left)}</p><form id="pay" novalidate>${field('amt', 'amount', { v: left, unit: 'rs' })}<p class="err" role="alert"></p><div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
   $('#pay', d).onsubmit = e => { e.preventDefault(); const a = num(e.target.amt.value); if (!a || a > left) return $('.err', d).textContent = t(a ? 'tooMuch' : 'need'); k.pays.push({ amt: a, on: day() }); save(); closeDlg(); toast('payAdded'); render(); };
 }
 function remind(id) {
-  const k = db.khata.find(x => x.id === id), left = k.total - paidOf(k);
+  const k = db.khata.find(x => x.id === id), left = leftOf(k);
   messageBox(`السلام علیکم!\n${ur(k.item)} کے ${n2(k.total)} روپے میں سے ${n2(paidOf(k))} روپے مل چکے ہیں اور ${n2(left)} روپے باقی ہیں۔\nبراہِ کرم بقایا رقم جلد ادا کر دیں۔ شکریہ`, 'msgH', { to: phoneOf(db.orders.find(o => 'K' + o.id === id)?.contact) });
 }

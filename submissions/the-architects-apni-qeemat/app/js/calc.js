@@ -56,8 +56,8 @@ function bindHome() {
     const d = new FormData(f);
     const own = !!d.get('own');
     if (own !== calc.own) { f.mat.disabled = !own; f.mat.closest('.f').classList.toggle('off', !own); }
-    Object.assign(calc, { item: d.get('item'), offer: num(d.get('offer')), hours: num(d.get('hours')), rate: num(d.get('rate')), own, touched: true });
-    if (!f.mat.disabled) calc.mat = num(f.mat.value);
+    Object.assign(calc, { item: d.get('item'), offer: cap(d.get('offer'), 1e6), hours: cap(d.get('hours'), 500), rate: cap(d.get('rate'), 1e6), own, touched: true });
+    if (!f.mat.disabled) calc.mat = cap(f.mat.value, 1e6);
     saveCalc(); $('.ex', f)?.remove(); $('#result').innerHTML = resultHTML(); $('#mini').innerHTML = miniHTML();
   };
   const mini = $('#mini'), res = $('#result');
@@ -70,9 +70,10 @@ function askMessage() {
 }
 function takeOffer() {
   const h = realHourly(calc.offer, cost());
-  const d = dialog(`<h2>${t('takeH')}</h2>${h < calc.rate ? `<p class="warn">${t('takeWarn', { x: rs(h) })}</p>` : ''}<form id="take">${field('who', 'whoName', { type: 'text' })}<div class="grid">${field('qty', 'pieces', { v: 1, min: 1, step: 1, max: 1000 })}${field('due', 'due', { type: 'date', v: day(14) })}</div><div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
+  const d = dialog(`<h2>${t('takeH')}</h2>${h < calc.rate ? `<p class="warn">${t('takeWarn', { x: rs(h) })}</p>` : ''}<form id="take">${field('who', 'whoName', { type: 'text' })}<div class="grid">${field('qty', 'pieces', { v: 1, min: 1, step: 1, max: 1000 })}${field('due', 'due', { type: 'date', v: day(14) })}</div><p class="err" role="alert"></p><div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
   $('#take', d).onsubmit = e => {
-    e.preventDefault(); const f = e.target, q = num(f.qty.value);
+    e.preventDefault(); const f = e.target, q = Math.round(cap(f.qty.value, 1000));
+    if (!f.who.value.trim() || !q || !f.due.value) return $('.err', d).textContent = t('need');
     db.khata.unshift({ id: uid(), owner: me(), kind: 'middleman', who: f.who.value.trim(), item: { ur: `${q} ${itemName(calc.item).ur}`, en: `${q} × ${itemName(calc.item).en}` }, total: calc.offer * q, mat: calcMat() * q, hours: calc.hours * q, due: f.due.value, pays: [] });
     save(); closeDlg(); toast('saved'); go('#/mine/khata');
   };
@@ -101,5 +102,5 @@ function priceView() {
 function bindPrice() {
   const f = $('#price');
   f.onsubmit = e => e.preventDefault();
-  f.oninput = () => { for (const k of ['mat', 'extra', 'hours', 'rate', 'profit']) calc[k] = num(f[k].value); calc.touched = true; saveCalc(); $('#pv').textContent = calc.profit + '%'; $('#result').innerHTML = priceResult(); };
+  f.oninput = () => { for (const k of ['mat', 'extra', 'hours', 'rate', 'profit']) calc[k] = cap(f[k].value, k === 'hours' ? 500 : 1e6); calc.touched = true; saveCalc(); $('#pv').textContent = calc.profit + '%'; $('#result').innerHTML = priceResult(); };
 }
