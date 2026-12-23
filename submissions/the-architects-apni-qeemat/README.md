@@ -98,7 +98,7 @@ The app opens in Urdu. Press **English** at the top to switch.
   - Mango pickle: [Miansari66](https://commons.wikimedia.org/wiki/File:Mango_Pickle_Home_Made_Style.JPG), CC0
 - The sewing machine photo on "Suit stitching, your cloth" is by [tsuacctnt on Flickr](https://www.flickr.com/photos/8842985@N03/633158834), [CC BY 2.0](https://creativecommons.org/licenses/by/2.0/). We cropped it and made it smaller.
 - The photos are only examples. The photographers and museums have no link to this project, and the pieces shown are not for sale.
-- The photo of the embroidered bag was supplied by our team and is used with permission. We cropped it.
+- The embroidered bag was made by our team, and the photo is our own.
 - Icons and the drawings for new products were made for this project in code.
 - All shops, people and orders are made up. We use no quotes from the Quaid.
 - AI use: Claude helped with brainstorming, visual design, code, testing and text. The app has no AI in it.
