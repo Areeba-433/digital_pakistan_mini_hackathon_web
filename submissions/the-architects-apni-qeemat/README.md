@@ -7,7 +7,7 @@
 
 - **Hard work:** her hours are counted in every price. One stitch on the price tag is one hour, and only the hours paid at her rate are coloured.
 - **Self-reliance:** she sets her own hourly rate. The app warns her about low prices but never blocks her. The middleman needs no account, so she does not need his permission to use it.
-- **Fair opportunity:** buyers order straight from the maker, and there is no commission.
+- **Fair opportunity:** buyers order straight from the maker, and there is no commission. Buyers see the price and her hours of work; only she sees her costs and profit.
 
 ## Why it looks like this
 The design comes from phulkari, embroidery done by hand in Punjab: madder-red cloth and marigold silk. On her results, **green means fairly paid**. An hour that is not paid at her rate stays pale, so she can see the gap before reading a word.
