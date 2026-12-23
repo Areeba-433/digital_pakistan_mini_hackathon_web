@@ -17,14 +17,14 @@ function incoming(code) {
   if (!x || !id || !num(x.q) || !num(x.h) || !/^\d{4}-\d\d-\d\d$/.test(x.d)) return `<section class="wrap page narrow"><p class="empty-note">${t('badLink')}</p></section>`;
   if (x.s && safeId(x.s) !== me()) return `<section class="wrap page narrow"><p class="empty-note">${t('otherShop')}</p></section>`;
   // Use her own saved price and hours when we know the product, not the numbers in the link
-  const p = db.products.find(p => p.id === x.p), q = Math.max(1, Math.round(num(x.q)));
-  const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: me(), buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, ['std', 'S', 'M', 'L', 'XL', 'custom']), ...(x.v ? { ship: oneOf(x.v, SHIPS), to: [...CITIES, 'otherCity'].includes(x.y) ? x.y : 'otherCity' } : {}), qty: q, by: x.d, note: cut(x.n, 140), status: 'new', total: p ? p.price * q : num(x.a), mat: p ? (p.mat + p.extra) * q : num(x.m), hours: p ? p.hours * q : num(x.h) };
+  const p = db.products.find(p => p.id === x.p && p.seller === me()), q = Math.max(1, Math.round(cap(x.q, 100)));
+  const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: me(), buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, ['std', 'S', 'M', 'L', 'XL', 'custom']), ...(x.v ? { ship: oneOf(x.v, SHIPS), to: [...CITIES, 'otherCity'].includes(x.y) ? x.y : 'otherCity' } : {}), qty: q, by: x.d, note: cut(x.n, 140), status: 'new', total: p ? p.price * q : cap(x.a, 1e8), mat: p ? (p.mat + p.extra) * q : 0, hours: p ? p.hours * q : cap(x.h, 5e4), key: /^[0-9a-f]{32}$/.test(x.x) ? x.x : undefined };
   incoming.order = o;
-  return `${head(t('newOrder'))}<section class="wrap page narrow"><div class="tag plain"><h2>${say(o.title)}</h2>${orderFacts(o)}${tx(o.note) ? `<p class="small">${say(o.note)}</p>` : ''}</div>
+  return `${head(t('newOrder'))}<section class="wrap page narrow"><div class="tag plain"><h2>${say(o.title)}</h2>${orderFacts(o)}${tx(o.note) ? `<p class="small">${say(o.note)}</p>` : ''}${p ? '' : `<p class="warn">${t('notMine')}</p>`}</div>
   ${known ? `<p class="ok">${t('have')}</p><a class="btn full" href="#/mine/orders">${t('orders')}</a>` : `<button class="btn full" data-act="import">${t('addOrder')}</button>`}</section>`;
 }
 function importOrder() { const o = incoming.order; if (!db.orders.some(x => x.id === o.id)) { db.orders.unshift(o); save(); toast('added'); } go('#/mine/orders'); }
-function tellBuyer(id) {
+async function tellBuyer(id) {
   const o = db.orders.find(x => x.id === id), paid = paidFor(o), pickup = o.ship === 'pickup';
   // The full address is asked for here, in their private chat, and never stored in the app
   const bill = `قیمت: ${n2(o.total)} روپے۔${o.fee ? ` ڈیلیوری: ${n2(o.fee)} روپے۔ کل: ${n2(grand(o))} روپے۔` : ''}${paid ? ` مل چکے: ${n2(paid)} روپے۔` : ''}`;
@@ -34,15 +34,20 @@ function tellBuyer(id) {
     sent: pickup ? 'آپ کا آرڈر تیار ہے، آپ لے سکتے ہیں۔' : `آپ کا آرڈر روانہ کر دیا گیا ہے۔${o.courier ? ` کوریئر: ${o.courier}۔` : ''}${o.track ? ` ٹریکنگ نمبر: ${o.track}` : ''}`,
     done: 'آپ کا آرڈر مکمل ہو گیا ہے۔ شکریہ!'
   }[o.status];
-  messageBox(`السلام علیکم!\n${ur(o.title)}: ${say}\nآرڈر دیکھیں:`, 'tellH', { link: linkTo('r', { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid }), to: phoneOf(o.contact) });
+  const reply = { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid };
+  if (o.key) reply.h = await signReply(o.key, reply);
+  if (!session.on) return;
+  messageBox(`السلام علیکم!\n${ur(o.title)}: ${say}\nآرڈر دیکھیں:`, 'tellH', { link: linkTo('r', reply), to: phoneOf(o.contact) });
 }
-// The buyer opens the maker's answer
-function receiveReply(code) {
-  const x = unpack(code), o = x && db.orders.find(o => o.id === safeId(x.i));
-  if (!o || !['accepted', 'declined', 'sent', 'done'].includes(x.s)) return `<section class="wrap page narrow"><p class="empty-note">${t(x ? 'notFound' : 'badLink')}</p></section>`;
+// The buyer opens the maker's answer. It must carry the order's signature, and can only move the order forward.
+async function receiveReply(code) {
+  const x = unpack(code), o = x && db.orders.find(o => o.id === safeId(x.i)), say = k => `<section class="wrap page narrow"><p class="empty-note">${t(k)}</p></section>`;
+  if (!o || !['accepted', 'declined', 'sent', 'done'].includes(x.s)) return say(x ? 'notFound' : 'badLink');
+  if (o.key && x.h !== await signReply(o.key, x)) return say('fakeReply');
+  if (rank[x.s] < rank[o.status] || (x.s === 'declined' && o.status !== 'new' && o.status !== 'declined')) return trackView(o.id);
   o.status = x.s;
-  if (x.f != null) o.fee = Math.min(num(x.f), 20000);
-  if (x.v != null) o.paid = num(x.v);
+  if (x.f != null) o.fee = cap(x.f, 20000);
+  if (x.v != null) o.paid = cap(x.v, 1e8);
   if (x.k) o.track = trackCode(x.k);
   if (x.n) o.courier = cut(x.n, 30);
   save();
@@ -73,7 +78,7 @@ function markSent(id) {
   const o = db.orders.find(x => x.id === id), done = () => { o.status = 'sent'; save(); toast('sentOk'); render(); tellBuyer(id); };
   if (o.ship === 'pickup' || o.ship === 'rider') return done();
   const d = dialog(`<h2>${t('markSent')}</h2><p>${t('markSentP')}</p><form id="snt" novalidate>${field('courier', 'courierName', { type: 'text', len: 30, opt: 1 })}${field('track', 'trackOpt', { type: 'text', len: 30, opt: 1, attr: 'dir="ltr" autocomplete="off"' })}<div class="row"><button class="btn">${t('markSent')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
-  $('#snt', d).onsubmit = e => { e.preventDefault(); o.courier = e.target.courier.value.trim(); o.track = trackCode(e.target.track.value); done(); };
+  $('#snt', d).onsubmit = e => { e.preventDefault(); o.courier = cut(e.target.courier.value, 30); o.track = trackCode(e.target.track.value); done(); };
 }
 const trackCode = s => String(s ?? '').replace(/[^\w-]/g, '').slice(0, 30);
 // Before closing an order, ask whether the rest of the money arrived
@@ -94,7 +99,7 @@ function productForm(p, isNew) {
     ${field('mat', 'matCost', { v: p.mat, unit: 'rs' })}${field('extra', 'extraS', { v: p.extra, unit: 'rs' })}${field('hours', 'hoursS', { v: p.hours, unit: 'hrs', min: 0.25, max: 500 })}${field('rate', 'rateS', { v: p.rate, unit: 'rs', min: 1 })}
     ${field('price', 'price', { v: p.price, unit: 'rs', min: 1 })}${field('days', 'daysL', { v: p.days, min: 1, step: 1, max: 120 })}</div>
     <p id="pw" aria-live="polite"></p>
-    <label class="f"><span>${t('photo')}</span><input type="file" name="photo" accept="image/*"></label><p class="muted small">${t('photoHelp')}</p>
+    <label class="f"><span>${t('photo')}</span><input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><p class="muted small">${t('photoHelp')}</p>
     <div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
   const f = $('#pf', d), read = () => ({ mat: num(f.mat.value), extra: num(f.extra.value), hours: num(f.hours.value), rate: num(f.rate.value), price: num(f.price.value) });
   const warn = () => { const v = read(), h = realHourly(v.price, v), low = h < v.rate; $('#pw', d).className = low ? 'warn' : 'ok'; $('#pw', d).innerHTML = v.hours ? t(h <= 0 ? 'warnLoss' : low ? 'warnP' : 'okP', { x: rs(h), y: rs(Math.ceil(fairMin(v))) }) : ''; };
@@ -123,8 +128,10 @@ function productForm(p, isNew) {
 // Photos become at most 640px wide so the shop still loads on slow internet
 function shrink(file) {
   return new Promise((ok, no) => {
+    // Only real photos of a sane size. Redrawing also removes the hidden GPS location many phones save in a photo.
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 15e6) return no();
     const im = new Image(), u = URL.createObjectURL(file);
-    im.onload = () => { const k = Math.min(1, 640 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .72)); };
+    im.onload = () => { if (im.width * im.height > 6e7) return no(); const k = Math.min(1, 640 / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = im.width * k; c.height = im.height * k; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .72)); };
     im.onerror = no; im.src = u;
   });
 }

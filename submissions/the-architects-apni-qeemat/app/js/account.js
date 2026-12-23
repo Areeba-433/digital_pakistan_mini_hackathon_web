@@ -34,7 +34,8 @@ function bindLogin() {
     const u = db.users.find(x => x.id === name());
     if (busy || lockLeft(name())) return;
     err.textContent = ''; busy = true; show();
-    const ok = !!u && await checkPass(u, digits(f.pass.value));
+    // An unknown username takes just as long, so timing does not reveal who has an account
+    const ok = u ? await checkPass(u, digits(f.pass.value)) : (await hashPass('x'), false);
     busy = false;
     if (!f.isConnected) return;
     // Accounts from the time of 4-digit PINs must choose a strong password before they get in
@@ -57,10 +58,18 @@ function checkIdle(active) {
 // The two buttons at the top of both dashboards
 const accountButtons = () => `<div class="row">${session.maker ? `<button class="btn ghost sm" data-act="my-number">${t('myNumber')}</button>` : ''}<button class="btn ghost sm" data-act="new-pass">${t('newPass')}</button><button class="btn ghost sm" id="out">${t('logout')}</button></div>`;
 function myNumber() {
-  const u = session.user, d = dialog(`<h2>${t('myNumber')}</h2><form id="num" novalidate>${phoneField(u.phone ? '0' + u.phone.slice(2) : '')}<p class="err" role="alert"></p><div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
-  $('#num', d).onsubmit = e => {
-    e.preventDefault(); const phone = phoneOf(e.target.phone.value);
+  const u = session.user, d = dialog(`<h2>${t('myNumber')}</h2><form id="num" novalidate>${phoneField(u.phone ? '0' + u.phone.slice(2) : '')}${passField('old', 'passOld', 'current-password')}<p class="err" role="alert"></p><div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
+  // The password is asked again: with an open phone, someone could otherwise send her orders to another number
+  $('#num', d).onsubmit = async e => {
+    e.preventDefault(); const f = e.target, phone = phoneOf(f.phone.value), btn = $('.row .btn', f), id = u.id;
+    if (btn.disabled) return;
     if (!phone) return $('.err', d).textContent = t('phoneBad');
+    btn.disabled = true; $('.err', d).textContent = '';
+    const ok = await checkPass(session.user, digits(f.old.value));
+    if (me() !== id || !f.isConnected) return;
+    btn.disabled = false;
+    if (!ok && lockLeft(id)) { session.set(false); return go('#/mine'); }
+    if (!ok) { f.old.value = ''; return $('.err', d).textContent = t('passWrong'); }
     session.user.phone = phone; save(); closeDlg(); toast('saved'); render();
   };
 }

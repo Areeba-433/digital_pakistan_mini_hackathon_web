@@ -22,7 +22,7 @@ function render() {
   else if (page === 'm') m.innerHTML = makerView(a);
   else if (page === 'p') { const p = db.products.find(x => x.id === a); m.innerHTML = productView(p); bindProduct(p); }
   else if (page === 's') { const p = sharedProduct(a || ''); m.innerHTML = productView(p); bindProduct(p); }
-  else if (page === 'r') { m.innerHTML = receiveReply(a || ''); if ($('#track')) bindTrack(); }
+  else if (page === 'r') { m.innerHTML = ''; const h = location.hash; receiveReply(a || '').then(x => { if (location.hash !== h) return; m.innerHTML = x; if ($('#track')) bindTrack(); }); }
   else if (page === 'join' && !session.on) { m.innerHTML = joinView(a === 'buyer' ? 'buyer' : 'maker'); bindJoin(); }
   else if (page === 'o') { if (session.on) m.innerHTML = session.maker ? incoming(a || '') : `<section class="wrap page narrow"><p class="empty-note">${t('makerOnly')}</p></section>`; else { m.innerHTML = loginView(); bindLogin(); } }
   else if (page === 'track') { m.innerHTML = trackView(a); bindTrack(); }
@@ -57,6 +57,8 @@ $('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeDlg()
 addEventListener('hashchange', () => { if (!/^#\/(mine|join)/.test(location.hash)) pending = null; render(); });
 // Another tab (for example the buyer's) changed the data
 addEventListener('storage', e => { if (e.key === KEY && !$('#dlg').open) { db = load(); if (location.hash.startsWith('#/mine') || location.hash.startsWith('#/track')) render(); } });
+// Never run inside another site's frame, where a hidden page could steal clicks
+if (self !== top) { document.body.textContent = 'Apni Qeemat cannot be opened inside another page.'; throw new Error('framed'); }
 for (const e of ['pointerdown', 'keydown', 'input', 'scroll']) addEventListener(e, () => checkIdle(true), { capture: true, passive: true });
 for (const e of ['visibilitychange', 'pageshow']) addEventListener(e, checkIdle);
 setInterval(checkIdle, 5000);

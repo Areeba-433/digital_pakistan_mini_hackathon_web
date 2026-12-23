@@ -18,13 +18,16 @@ const rs = n => lang === 'ur' ? `<bdi class="n">${n2(n)}</bdi> روپے` : `<bdi
 const rsText = n => lang === 'ur' ? `${n2(n)} روپے` : `Rs ${n2(n)}`;
 const day = (d = 0) => { const x = new Date(Date.now() + d * 864e5); return new Date(x - x.getTimezoneOffset() * 6e4).toISOString().slice(0, 10); };
 const showDate = d => `<bdi class="n">${esc(d.split('-').reverse().join('/'))}</bdi>`;
-const uid = () => Math.random().toString(36).slice(2, 7).toUpperCase();
+// Codes come from the browser's secure random source, so nobody can guess an order code
+const uid = () => Array.from(crypto.getRandomValues(new Uint8Array(8)), b => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[b & 31]).join('');
 
 // A link can carry a product, an order or an answer to another phone. It sits after the #, so no server receives it.
 const pack = o => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-const unpack = s => { try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); return o && typeof o === 'object' ? o : null; } catch { return null; } };
+const unpack = s => { if (s.length > 6000) return null; try { const o = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0)))); return o && typeof o === 'object' ? o : null; } catch { return null; } };
 const linkTo = (kind, o) => `${location.href.split(/[?#]/)[0]}#/${kind}/${pack(o)}`;
-const cut = (s, n) => String(tx(s)).slice(0, n);
+// Also removes hidden characters that can make text look like something else
+const cut = (s, n) => String(tx(s) ?? '').replace(/[\u0000-\u001F\u007F\u200B\u200E\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g, ' ').trim().slice(0, n);
+const cap = (v, max) => Math.min(num(v), max);
 const safeId = s => String(s ?? '').replace(/\W/g, '').slice(0, 12);
 const oneOf = (v, list) => list.includes(v) ? v : list[0];
 const ur = v => v && typeof v === 'object' ? v.ur : v;
@@ -86,10 +89,18 @@ async function checkPass(u, pin) {
   if (!u.k) await setPass(u.id, pin, !!u.strong); // move older accounts to the stronger hash
   return true;
 }
+// A signature only someone holding this order's secret key can make
+async function signReply(key, x) {
+  const enc = new TextEncoder(), k = await crypto.subtle.importKey('raw', enc.encode(key), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  return hex(await crypto.subtle.sign('HMAC', k, enc.encode(JSON.stringify([x.i, x.s, x.f ?? '', x.k ?? '', x.n ?? '', x.v ?? ''])))).slice(0, 40);
+}
+const newKey = () => globalThis.crypto?.subtle ? hex(crypto.getRandomValues(new Uint8Array(16))) : undefined;
 async function setPass(id, pin, strong = true) { const c = await hashPass(pin), u = db.users.find(x => x.id === id); if (!u) return false; const old = { ...u }; Object.assign(u, c, { strong }); if (save()) return true; Object.assign(u, old); return false; }
 // What makes a password strong enough. The saved hash keeps its old field name, pin.
 const RULES = { len: p => p.length >= 8, upper: p => /[A-Z]/.test(p), lower: p => /[a-z]/.test(p), num: p => /\d/.test(p), sym: p => /[^A-Za-z0-9\s]/.test(p) };
-const passProblem = (p, id) => !Object.values(RULES).every(ok => ok(p)) ? 'passBad' : id && p.toLowerCase().includes(id) ? 'passUser' : '';
+// Words that attackers try first, even with a symbol added
+const COMMON = /password|passw0rd|p@ssw|qwerty|asdf|12345|abc123|admin|welcome|letmein|iloveyou|pakistan|apni@1234/i;
+const passProblem = (p, id) => !Object.values(RULES).every(ok => ok(p)) ? 'passBad' : COMMON.test(p) ? 'passCommon' : id && p.toLowerCase().includes(id) ? 'passUser' : '';
 const DEMO_PASS = 'Apni@1234';
 const account = (id, role, name, secret, more) => ({ id, role, name, ...secret, ...more });
 const demoUsers = () => [
