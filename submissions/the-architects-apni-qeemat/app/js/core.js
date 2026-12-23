@@ -49,6 +49,8 @@ const craftName = p => p.craft === 'otherCraft' && p.kind ? say(p.kind) : t(p.cr
 const itemName = k => k === 'thing' ? { ur: 'چیز', en: 'Item' } : { ur: T[k][0], en: T[k][1] };
 // Only clothes come in S to XL
 const sizesFor = shape => shape === 'suit' ? ['S', 'M', 'L', 'XL', 'custom'] : ['std', 'custom'];
+// How an order reaches the buyer. A rider only works inside the maker's city.
+const SHIPS = ['courier', 'rider', 'pickup'];
 const CITIES = ['Lahore', 'Multan', 'Karachi', 'Islamabad', 'Faisalabad', 'Peshawar', 'Quetta'];
 // Accounts live only in this browser. This quick scramble is used for the public demo PINs and for accounts made before PBKDF2 was added.
 function scramble(pin, salt) {
@@ -105,8 +107,8 @@ const seed = () => ({
     { id: 'p5', seller: 'zari', title: b('کڑھائی والا بیگ', 'Embroidered bag'), craft: 'embroidery', shape: 'bag', pal: 4, mat: 300, extra: 50, hours: 5, rate: 150, price: 1250, days: 5 },
     { id: 'p6', seller: 'noor', title: b('سندھی کڑھائی دوپٹہ', 'Sindhi embroidered dupatta'), craft: 'embroidery', shape: 'dupatta', pal: 5, mat: 700, extra: 80, hours: 8, rate: 160, price: 2250, days: 6 }
   ],
-  orders: [{ id: 'DEMO1', buyerId: 'hina', pid: 'p1', title: b('پھول کڑھائی سوٹ', 'Phool embroidered suit'), seller: 'saima', buyer: b('حنا (فرضی)', 'Hina (made up)'), contact: 'hina@example.com', size: 'M', qty: 1, by: day(12), note: b('گلا سادہ رکھیں', 'Keep the neckline plain'), status: 'new', total: 2800, mat: 1000, hours: 10 },
-    { id: 'DEMO2', buyerId: 'hina', pid: 'p2', title: b('پھلکاری دوپٹہ', 'Phulkari dupatta'), seller: 'noor', buyer: b('حنا (فرضی)', 'Hina (made up)'), contact: 'hina@example.com', size: 'M', qty: 1, by: day(8), note: '', status: 'accepted', total: 2350, mat: 680, hours: 9 }],
+  orders: [{ id: 'DEMO1', buyerId: 'hina', pid: 'p1', title: b('پھول کڑھائی سوٹ', 'Phool embroidered suit'), seller: 'saima', buyer: b('حنا (فرضی)', 'Hina (made up)'), contact: 'hina@example.com', size: 'M', qty: 1, ship: 'courier', to: 'Karachi', by: day(12), note: b('گلا سادہ رکھیں', 'Keep the neckline plain'), status: 'new', total: 2800, mat: 1000, hours: 10 },
+    { id: 'DEMO2', buyerId: 'hina', pid: 'p2', title: b('پھلکاری دوپٹہ', 'Phulkari dupatta'), seller: 'noor', buyer: b('حنا (فرضی)', 'Hina (made up)'), contact: 'hina@example.com', size: 'M', qty: 1, ship: 'courier', to: 'Karachi', fee: 250, courier: 'Demo Courier', track: 'TRK12345', by: day(8), note: '', status: 'sent', total: 2350, mat: 680, hours: 9 }],
   khata: [
     { id: 'K1', kind: 'middleman', who: b('ٹھیکیدار (فرضی)', 'Contractor (made up)'), item: b('5 سوٹ', '5 suits'), total: 2500, mat: 0, hours: 40, due: day(-9), pays: [{ amt: 1000, on: day(-20) }] },
     { id: 'K2', kind: 'buyer', who: b('عائشہ (فرضی)', 'Ayesha (made up)'), item: b('سادہ سلا ہوا سوٹ', 'Plain stitched suit'), total: 1050, mat: 200, hours: 5, due: day(-3), pays: [{ amt: 1050, on: day(-3) }] }

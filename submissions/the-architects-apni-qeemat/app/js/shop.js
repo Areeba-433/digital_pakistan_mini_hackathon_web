@@ -46,8 +46,8 @@ function sharedProduct(code) {
 }
 const productLink = p => linkTo('s', { n: ur(sellerOf(p).name), y: sellerOf(p).city, i: p.id, t: ur(p.title), s: p.seller, c: p.craft, h: p.shape, w: p.what, k: p.kind, a: p.pal, o: p.hours, p: p.price, d: p.days });
 const shareProduct = id => { const p = db.products.find(x => x.id === id); messageBox(`${ur(p.title)}\nقیمت: ${n2(p.price)} روپے۔ ہاتھ کا کام، ${h1(p.hours)} گھنٹے کی محنت۔\nتصویر دیکھیں اور آرڈر کریں:\n${productLink(p)}`, 'shareH'); };
-const orderLink = o => linkTo('o', { i: o.id, p: o.pid, t: ur(o.title), s: o.seller, b: cut(o.buyer, 40), c: o.contact, z: o.size, q: o.qty, d: o.by, n: cut(o.note, 140), a: o.total, h: o.hours });
-const sendOrder = id => { const o = db.orders.find(x => x.id === id); messageBox(`السلام علیکم!\nمیں ${ur(o.title)} کا آرڈر دینا چاہتی/چاہتا ہوں۔ تعداد: ${o.qty}، کل: ${n2(o.total)} روپے۔\nآرڈر کھولیں:\n${orderLink(o)}`, 'orderMsgH'); };
+const orderLink = o => linkTo('o', { i: o.id, p: o.pid, t: ur(o.title), s: o.seller, b: cut(o.buyer, 40), c: o.contact, z: o.size, v: o.ship, y: o.to, q: o.qty, d: o.by, n: cut(o.note, 140), a: o.total, h: o.hours });
+const sendOrder = id => { const o = db.orders.find(x => x.id === id); messageBox(`السلام علیکم!\nمیں ${ur(o.title)} کا آرڈر دینا چاہتی/چاہتا ہوں۔ تعداد: ${o.qty}، کل: ${n2(o.total)} روپے۔${o.ship ? ` ڈیلیوری: ${T[o.ship][0]}، ${T[o.to][0]}۔` : ''}\nآرڈر کھولیں:\n${orderLink(o)}`, 'orderMsgH'); };
 
 function productView(p) {
   if (!p) return `<section class="wrap page"><p class="empty-note">${t('none')}</p><a href="#/shop">${t('back')}</a></section>`;
@@ -63,7 +63,9 @@ function productView(p) {
     <form id="order" class="card order"><h2>${t('orderH')}</h2><div class="grid">
       ${field('name', 'name', { type: 'text', len: 40, v: tx(me?.name) })}${field('contact', 'contact', { type: 'text', v: me?.contact })}
       <label class="f"><span>${t('size')}</span><span class="box"><select name="size">${sizesFor(p.shape).map(x => `<option value="${x}">${sizeText(x)}</option>`).join('')}</select></span></label>
-      ${field('qty', 'qty', { v: 1, min: 1, step: 1, max: 100 })}${field('by', 'by', { type: 'date', v: day(p.days + 5), attr: `min="${day(1)}"` })}${field('note', 'note', { type: 'text', len: 140, opt: 1 })}</div>
+      ${field('qty', 'qty', { v: 1, min: 1, step: 1, max: 100 })}${field('by', 'by', { type: 'date', v: day(p.days + 5), attr: `min="${day(1)}"` })}${field('note', 'note', { type: 'text', len: 140, opt: 1 })}
+      ${pick('to', 'yourCity', ['chooseCity', ...CITIES, 'otherCity'], 'chooseCity')}
+      <fieldset class="f shipf"><legend>${t('shipQ')}</legend><div class="seg">${SHIPS.map(k => `<label><input type="radio" name="ship" value="${k}" ${k === 'courier' ? 'checked' : ''}><span>${t(k)}</span></label>`).join('')}</div><p class="muted small" id="shipT" aria-live="polite"></p></fieldset></div>
       <div class="between"><p class="tot">${t('total')} <strong id="tot">${rs(p.price)}</strong></p><button class="btn">${t('send')}</button></div><p class="muted small">${t('cod')}</p></form><button class="mini buy" id="buy" type="button"><b>${rs(p.price)}</b><span class="btn sm">${t('orderNow')}</span></button></section>`;
 }
 function bindProduct(p) {
@@ -71,21 +73,39 @@ function bindProduct(p) {
   const buy = $('#buy');
   buy.onclick = () => f.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
   if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => buy.classList.toggle('on', !e.isIntersecting && e.boundingClientRect.top > 0), { rootMargin: '0px 0px -200px' }).observe(f);
+  // A rider can only be chosen when buyer and maker are in the same city
+  const rider = $('[value=rider]', f), home = sellerOf(p).city;
+  const ship = () => {
+    rider.disabled = f.to.value !== home;
+    if (rider.disabled && rider.checked) $('[value=courier]', f).checked = true;
+    $('#shipT').textContent = `${t(f.ship.value + 'T')} ${rider.disabled ? t('riderCity', { c: t(home) }) : ''}`;
+  };
+  f.onchange = ship; ship();
   f.qty.oninput = () => $('#tot').innerHTML = rs(p.price * num(f.qty.value));
   f.onsubmit = e => {
     e.preventDefault();
     const d = new FormData(f), q = num(d.get('qty')), code = uid();
     if (!d.get('name').trim() || !d.get('contact').trim()) return toast('need');
-    db.orders.unshift({ id: code, buyerId: session.buyer ? session.user.id : '', ...(p.sn ? { sn: p.sn, sy: p.sy } : {}), pid: p.id, title: p.title, seller: p.seller, buyer: d.get('name').trim(), contact: d.get('contact').trim(), size: d.get('size'), qty: q, by: d.get('by'), note: d.get('note').trim(), status: 'new', total: p.price * q, mat: (p.mat + p.extra) * q, hours: p.hours * q });
+    if (d.get('to') === 'chooseCity') { f.to.focus(); return toast('chooseCity'); }
+    db.orders.unshift({ id: code, buyerId: session.buyer ? session.user.id : '', ...(p.sn ? { sn: p.sn, sy: p.sy } : {}), pid: p.id, title: p.title, seller: p.seller, buyer: d.get('name').trim(), contact: d.get('contact').trim(), size: d.get('size'), ship: oneOf(d.get('ship'), SHIPS), to: d.get('to'), qty: q, by: d.get('by'), note: d.get('note').trim(), status: 'new', total: p.price * q, mat: (p.mat + p.extra) * q, hours: p.hours * q });
     save();
     dialog(`<h2>${t('sentH')}</h2><p>${t('sentP')}</p><p class="codebig"><bdi>${code}</bdi></p><div class="row"><button class="btn" data-go="${session.buyer ? '#/mine' : '#/track/' + code}">${t('see')}</button><button class="btn ghost" data-go="#/shop">${t('back')}</button></div><p class="hint">${t('toMakerP')}</p><button class="btn ghost full" data-act="send-order" data-id="${code}">${t('toMaker')}</button>`);
   };
 }
-const stepsHTML = o => o.status === 'declined' ? '' : `<ol class="steps">${['new', 'accepted', 'done'].map((s, i) => `<li class="${i <= ['new', 'accepted', 'done'].indexOf(o.status) ? 'y' : ''}">${t('step_' + s)}</li>`).join('')}</ol>`;
+const STEPS = ['new', 'accepted', 'sent', 'done'];
+// "Sent" means "ready to collect" when the buyer picks it up
+const stateKey = (pre, o, s = o.status) => pre + (s === 'sent' && o.ship === 'pickup' ? 'ready' : s);
+const stepsHTML = o => o.status === 'declined' ? '' : `<ol class="steps">${STEPS.map((s, i) => `<li class="${i <= STEPS.indexOf(o.status) ? 'y' : ''}">${t(stateKey('step_', o, s))}</li>`).join('')}</ol>`;
+// The delivery charge stays apart from the price, so it never touches her pay
+const grand = o => o.total + (o.fee || 0);
+const shipFacts = o => `${o.ship ? `<li><span>${t('delivery')}</span><b>${t(o.ship)} · ${t(o.to)}</b></li>` : ''}${o.fee ? `<li><span>${t('fee')}</span><b>${rs(o.fee)}</b></li><li><span>${t('grand')}</span><b>${rs(grand(o))}</b></li>` : ''}${o.track || o.courier ? `<li><span>${t('trackNo')}</span><b>${o.courier ? say(o.courier) : ''} <bdi class="n">${esc(o.track || '')}</bdi></b></li>` : ''}`;
+// What was paid: from the khata on this phone, or from the maker's reply link
+const paidFor = o => { const k = db.khata.find(x => x.id === 'K' + o.id); return k ? paidOf(k) : o.paid; };
+const payFacts = o => { const p = paidFor(o); return p == null ? '' : `<li><span>${t('youPaid')}</span><b>${rs(p)}</b></li><li><span>${t('youOwe')}</span><b>${rs(Math.max(0, grand(o) - p))}</b></li>`; };
 const sizeText = s => s === 'custom' || s === 'std' ? t(s) : esc(s);
 function trackView(code) {
   const o = code && db.orders.find(x => x.id === code.toUpperCase());
   return `${head(t('trackH'))}<section class="wrap page narrow"><form id="track" class="card inline">${field('code', 'code', { type: 'text', len: 8, v: code || '', attr: 'dir="ltr" autocomplete="off"' })}<button class="btn">${t('find')}</button></form>
-  ${o ? `<div class="tag plain"><p class="chip ${o.status}">${t('st_' + o.status)}</p><h2>${say(o.title)}</h2>${stepsHTML(o)}<ul class="facts"><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li></ul>${o.status === 'new' ? `<button class="btn ghost sm" data-act="send-order" data-id="${esc(o.id)}">${t('toMaker')}</button>` : ''}</div>` : code ? `<p class="empty-note">${t('notFound')}</p>` : ''}</section>`;
+  ${o ? `<div class="tag plain"><p class="chip ${o.status}">${t(stateKey('st_', o))}</p><h2>${say(o.title)}</h2>${stepsHTML(o)}<ul class="facts"><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li>${shipFacts(o)}${payFacts(o)}</ul>${o.status === 'new' ? `<button class="btn ghost sm" data-act="send-order" data-id="${esc(o.id)}">${t('toMaker')}</button>` : ''}</div>` : code ? `<p class="empty-note">${t('notFound')}</p>` : ''}</section>`;
 }
 function bindTrack() { $('#track').onsubmit = e => { e.preventDefault(); go('#/track/' + encodeURIComponent(e.target.code.value.trim().toUpperCase())); }; }

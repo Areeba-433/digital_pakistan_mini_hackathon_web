@@ -38,7 +38,7 @@ const setOrder = (id, s, msg) => { db.orders.find(o => o.id === id).status = s; 
 const ACT = {
   ask: () => messageBox(askMessage()),
   sell: () => needLogin(() => newProduct()), 'sell-fair': () => needLogin(() => newProduct('fair')), take: () => needLogin(takeOffer),
-  accept: acceptOrder, decline: id => setOrder(id, 'declined', 'declined'), done: id => setOrder(id, 'done', 'completed'),
+  accept: acceptOrder, decline: id => setOrder(id, 'declined', 'declined'), sent: markSent, done: completeOrder,
   add: () => newProduct(), edit: id => productForm(db.products.find(p => p.id === id)),
   del: id => confirmBox('delQ', () => { db.products = db.products.filter(p => p.id !== id); save(); toast('removed'); render(); }),
   pay: addPayment, remind, share: shareProduct, 'send-order': sendOrder, tell: tellBuyer, import: importOrder, 'new-pin': changePin

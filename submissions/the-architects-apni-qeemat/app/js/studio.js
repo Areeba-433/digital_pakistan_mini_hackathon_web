@@ -17,38 +17,71 @@ function incoming(code) {
   if (x.s && safeId(x.s) !== me()) return `<section class="wrap page narrow"><p class="empty-note">${t('otherShop')}</p></section>`;
   // Use her own saved price and hours when we know the product, not the numbers in the link
   const p = db.products.find(p => p.id === x.p), q = Math.max(1, Math.round(num(x.q)));
-  const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: me(), buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, ['std', 'S', 'M', 'L', 'XL', 'custom']), qty: q, by: x.d, note: cut(x.n, 140), status: 'new', total: p ? p.price * q : num(x.a), mat: p ? (p.mat + p.extra) * q : num(x.m), hours: p ? p.hours * q : num(x.h) };
+  const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: me(), buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, ['std', 'S', 'M', 'L', 'XL', 'custom']), ...(x.v ? { ship: oneOf(x.v, SHIPS), to: [...CITIES, 'otherCity'].includes(x.y) ? x.y : 'otherCity' } : {}), qty: q, by: x.d, note: cut(x.n, 140), status: 'new', total: p ? p.price * q : num(x.a), mat: p ? (p.mat + p.extra) * q : num(x.m), hours: p ? p.hours * q : num(x.h) };
   incoming.order = o;
   return `${head(t('newOrder'))}<section class="wrap page narrow"><div class="tag plain"><h2>${say(o.title)}</h2>${orderFacts(o)}${tx(o.note) ? `<p class="small">${say(o.note)}</p>` : ''}</div>
   ${known ? `<p class="ok">${t('have')}</p><a class="btn full" href="#/mine/orders">${t('orders')}</a>` : `<button class="btn full" data-act="import">${t('addOrder')}</button>`}</section>`;
 }
 function importOrder() { const o = incoming.order; if (!db.orders.some(x => x.id === o.id)) { db.orders.unshift(o); save(); toast('added'); } go('#/mine/orders'); }
 function tellBuyer(id) {
-  const o = db.orders.find(x => x.id === id), say = { accepted: 'آپ کا آرڈر قبول ہو گیا ہے۔ کام شروع ہے۔', declined: 'معذرت، میں یہ آرڈر ابھی نہیں لے سکتی۔', done: 'آپ کا آرڈر تیار ہے۔' }[o.status];
-  messageBox(`السلام علیکم!\n${ur(o.title)}: ${say}\nآرڈر دیکھیں:\n${linkTo('r', { i: o.id, s: o.status })}`, 'tellH');
+  const o = db.orders.find(x => x.id === id), paid = paidFor(o), pickup = o.ship === 'pickup';
+  // The full address is asked for here, in their private chat, and never stored in the app
+  const bill = `قیمت: ${n2(o.total)} روپے۔${o.fee ? ` ڈیلیوری: ${n2(o.fee)} روپے۔ کل: ${n2(grand(o))} روپے۔` : ''}${paid ? ` مل چکے: ${n2(paid)} روپے۔` : ''}`;
+  const say = {
+    accepted: `آپ کا آرڈر قبول ہو گیا ہے۔\n${bill}${!o.ship ? '' : pickup ? '\nملنے کے لیے کوئی محفوظ عوامی جگہ طے کر لیتے ہیں۔' : '\nبراہِ کرم اپنا مکمل پتہ اسی چیٹ میں بھیج دیں۔'}`,
+    declined: 'معذرت، میں یہ آرڈر ابھی نہیں لے سکتی۔',
+    sent: pickup ? 'آپ کا آرڈر تیار ہے، آپ لے سکتے ہیں۔' : `آپ کا آرڈر روانہ کر دیا گیا ہے۔${o.courier ? ` کوریئر: ${o.courier}۔` : ''}${o.track ? ` ٹریکنگ نمبر: ${o.track}` : ''}`,
+    done: 'آپ کا آرڈر مکمل ہو گیا ہے۔ شکریہ!'
+  }[o.status];
+  messageBox(`السلام علیکم!\n${ur(o.title)}: ${say}\nآرڈر دیکھیں:\n${linkTo('r', { i: o.id, s: o.status, f: o.fee, k: o.track, n: o.courier, v: paid })}`, 'tellH');
 }
 // The buyer opens the maker's answer
 function receiveReply(code) {
   const x = unpack(code), o = x && db.orders.find(o => o.id === safeId(x.i));
-  if (!o || !['accepted', 'declined', 'done'].includes(x.s)) return `<section class="wrap page narrow"><p class="empty-note">${t(x ? 'notFound' : 'badLink')}</p></section>`;
-  if (o.status !== x.s) { o.status = x.s; save(); }
+  if (!o || !['accepted', 'declined', 'sent', 'done'].includes(x.s)) return `<section class="wrap page narrow"><p class="empty-note">${t(x ? 'notFound' : 'badLink')}</p></section>`;
+  o.status = x.s;
+  if (x.f != null) o.fee = Math.min(num(x.f), 20000);
+  if (x.v != null) o.paid = num(x.v);
+  if (x.k) o.track = trackCode(x.k);
+  if (x.n) o.courier = cut(x.n, 30);
+  save();
   toast('gotReply'); return trackView(o.id);
 }
-const orderFacts = o => `<ul class="facts"><li><span>${t('buyer')}</span><b>${say(o.buyer)}</b></li><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li><li><span>${t('payHour')}</span><b>${rs((o.total - o.mat) / o.hours)}</b></li></ul>`;
-const rank = { new: 0, accepted: 1, done: 2, declined: 3 };
-const ordersHTML = () => { const l = mineOrders().sort((a, b) => rank[a.status] - rank[b.status]); return l.length ? `<div class="list">${l.map(o => `<article class="item"><div class="between"><h2>${say(o.title)}</h2><span class="chip ${o.status}">${t('st_' + o.status)}</span></div>
+const orderFacts = o => `<ul class="facts"><li><span>${t('buyer')}</span><b>${say(o.buyer)}</b></li><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li>${shipFacts(o)}<li><span>${t('payHour')}</span><b>${rs((o.total - o.mat) / o.hours)}</b></li></ul>`;
+const rank = { new: 0, accepted: 1, sent: 2, done: 3, declined: 4 };
+const ordersHTML = () => { const l = mineOrders().sort((a, b) => rank[a.status] - rank[b.status]); return l.length ? `<div class="list">${l.map(o => `<article class="item"><div class="between"><h2>${say(o.title)}</h2><span class="chip ${o.status}">${t(stateKey('st_', o))}</span></div>
   ${orderFacts(o)}
   <p class="muted small"><bdi>${esc(o.contact)}</bdi>${tx(o.note) ? ` · ${say(o.note)}` : ''}</p>
-  ${o.status === 'new' ? `<div class="row"><button class="btn sm" data-act="accept" data-id="${o.id}">${t('accept')}</button><button class="btn ghost sm" data-act="decline" data-id="${o.id}">${t('decline')}</button></div>` : `<div class="row">${o.status === 'accepted' ? `<button class="btn sm" data-act="done" data-id="${o.id}">${t('done')}</button>` : ''}<button class="btn ghost sm" data-act="tell" data-id="${o.id}">${t('tell')}</button></div>`}</article>`).join('')}</div>` : `<p class="empty-note">${t('noOrders')}</p>`; };
+  ${o.status === 'new' ? `<div class="row"><button class="btn sm" data-act="accept" data-id="${o.id}">${t('accept')}</button><button class="btn ghost sm" data-act="decline" data-id="${o.id}">${t('decline')}</button></div>` : `<div class="row">${o.status === 'accepted' ? `<button class="btn sm" data-act="sent" data-id="${o.id}">${t(o.ship === 'pickup' ? 'markReady' : 'markSent')}</button>` : ''}${o.status === 'sent' ? `<button class="btn sm" data-act="done" data-id="${o.id}">${t('done')}</button>` : ''}<button class="btn ghost sm" data-act="tell" data-id="${o.id}">${t('tell')}</button></div>`}</article>`).join('')}</div>` : `<p class="empty-note">${t('noOrders')}</p>`; };
 function acceptOrder(id) {
-  const o = db.orders.find(x => x.id === id);
-  const d = dialog(`<h2>${t('acceptH')}</h2><p>${t('acceptP')}</p><form id="acc">${field('adv', 'advance', { v: 0, unit: 'rs', max: o.total })}<div class="row"><button class="btn">${t('accept')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
-  $('#acc', d).onsubmit = e => {
-    e.preventDefault(); const adv = num(e.target.adv.value);
-    o.status = 'accepted';
-    db.khata.unshift({ id: 'K' + o.id, owner: o.seller, kind: 'buyer', who: o.buyer, item: o.title, total: o.total, mat: o.mat, hours: o.hours, due: o.by, pays: adv ? [{ amt: adv, on: day() }] : [] });
-    save(); closeDlg(); toast('accepted'); go('#/mine/khata');
+  const o = db.orders.find(x => x.id === id), ships = o.ship && o.ship !== 'pickup';
+  const d = dialog(`<h2>${t('acceptH')}</h2><p>${t('acceptP')}</p><form id="acc" novalidate>${ships ? field('fee', 'feeQ', { v: '', unit: 'rs', max: 20000 }) + `<p class="muted small">${t('feeHelp', { s: t(o.ship), c: t(o.to) })}</p>` : ''}${field('adv', 'advance', { v: 0, unit: 'rs' })}<p class="muted small">${t('advHelp', { m: rs(o.mat) })}</p><p class="tot">${t(ships ? 'grand' : 'total')} <strong id="gt"></strong></p><p class="err" role="alert"></p><div class="row"><button class="btn">${t('accept')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
+  const f = $('#acc', d), fee = () => ships ? num(f.fee.value) : 0, show = () => $('#gt', d).innerHTML = rs(o.total + fee());
+  f.oninput = show; show();
+  f.onsubmit = e => {
+    e.preventDefault(); const adv = num(f.adv.value);
+    if (ships && (f.fee.value.trim() === '' || fee() > 20000)) { f.fee.focus(); return $('.err', d).textContent = t('feeNeed'); }
+    if (adv > o.total + fee()) return $('.err', d).textContent = t('tooMuch');
+    o.status = 'accepted'; if (ships) o.fee = fee();
+    // The charge is added to both sides of the khata, so her real pay per hour does not change
+    db.khata.unshift({ id: 'K' + o.id, owner: o.seller, kind: 'buyer', who: o.buyer, item: o.title, total: grand(o), fee: o.fee || 0, mat: o.mat + (o.fee || 0), hours: o.hours, due: o.by, pays: adv ? [{ amt: adv, on: day() }] : [] });
+    save(); toast('accepted'); render(); tellBuyer(id);
   };
+}
+function markSent(id) {
+  const o = db.orders.find(x => x.id === id), done = () => { o.status = 'sent'; save(); toast('sentOk'); render(); tellBuyer(id); };
+  if (o.ship === 'pickup' || o.ship === 'rider') return done();
+  const d = dialog(`<h2>${t('markSent')}</h2><p>${t('markSentP')}</p><form id="snt" novalidate>${field('courier', 'courierName', { type: 'text', len: 30, opt: 1 })}${field('track', 'trackOpt', { type: 'text', len: 30, opt: 1, attr: 'dir="ltr" autocomplete="off"' })}<div class="row"><button class="btn">${t('markSent')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
+  $('#snt', d).onsubmit = e => { e.preventDefault(); o.courier = e.target.courier.value.trim(); o.track = trackCode(e.target.track.value); done(); };
+}
+const trackCode = s => String(s ?? '').replace(/[^\w-]/g, '').slice(0, 30);
+// Before closing an order, ask whether the rest of the money arrived
+function completeOrder(id) {
+  const o = db.orders.find(x => x.id === id), k = db.khata.find(x => x.id === 'K' + id), left = k ? k.total - paidOf(k) : 0;
+  if (left <= 0) return setOrder(id, 'done', 'completed');
+  const d = dialog(`<h2>${t('done')}</h2><p>${t('restQ', { x: rs(left) })}</p><div class="row"><button class="btn" id="paid">${t('restYes')}</button><button class="btn ghost" id="later">${t('restNo')}</button></div><p class="muted small">${t('restHelp')}</p>`);
+  $('#paid', d).onclick = () => { k.pays.push({ amt: left, on: day() }); setOrder(id, 'done', 'completed'); };
+  $('#later', d).onclick = () => setOrder(id, 'done', 'completed');
 }
 const productsHTML = () => { const l = db.products.filter(p => p.seller === me()); return `<button class="btn" data-act="add">${icon('plus')}${t('addP')}</button>${l.length ? `<div class="list">${l.map(p => `<article class="item pi"><span class="pic">${art(p)}</span><div><h2>${say(p.title)}</h2><p><b>${rs(p.price)}</b></p><p class="muted small">${rs(realHourly(p.price, p))} ${t('perHour')}</p></div><div class="row"><button class="btn sm" data-act="share" data-id="${p.id}">${t('share')}</button><button class="btn ghost sm" data-act="edit" data-id="${p.id}">${t('edit')}</button><button class="btn text sm" data-act="del" data-id="${p.id}">${t('del')}</button></div></article>`).join('')}</div>` : `<p class="empty-note">${t('noProducts')}</p>`}`; };
 
@@ -109,7 +142,7 @@ function khataHTML() {
   return `<div class="sums"><div><span>${t('got')}</span><b>${rs(got)}</b></div><div class="${owed ? 'due' : ''}"><span>${t('owed')}</span><b>${rs(owed)}</b></div><div><span>${t('realRate')}</span><b>${rs(hrs ? net / hrs : 0)}</b></div></div>
   ${all.length ? `<div class="list">${[...all].sort((a, b) => khataRank(a) - khataRank(b)).map(k => { const p = paidOf(k), left = k.total - p, late = left > 0 && k.due < day(); return `<article class="item ${late ? 'late' : ''}"><div class="between"><h2>${say(k.who)}</h2><span class="chip ${left <= 0 ? 'done' : late ? 'declined' : 'accepted'}">${left <= 0 ? t('clear') : late ? t('late') : t('due') + ' ' + showDate(k.due)}</span></div>
     <p class="muted small">${t(k.kind)} · ${say(k.item)} · ${rs(k.hours ? (k.total - k.mat) / k.hours : 0)} ${t('perHour')}</p>
-    <div class="prog" aria-hidden="true"><i style="width:${Math.min(100, p / k.total * 100)}%"></i></div><p class="small">${t('of', { a: rs(k.total), b: rs(p) })}</p>
+    <div class="prog" aria-hidden="true"><i style="width:${Math.min(100, p / k.total * 100)}%"></i></div><p class="small">${t('of', { a: rs(k.total), b: rs(p) })}${k.fee ? ` · ${t('withFee', { x: rs(k.fee) })}` : ''}</p>
     ${left > 0 ? `<div class="between"><b class="left">${t('owed')}: ${rs(left)}</b><div class="row"><button class="btn sm" data-act="pay" data-id="${k.id}">${t('addPay')}</button><button class="btn ghost sm" data-act="remind" data-id="${k.id}">${t('remind')}</button></div></div>` : ''}</article>`; }).join('')}</div>` : `<p class="empty-note">${t('noKhata')}</p>`}`;
 }
 function addPayment(id) {

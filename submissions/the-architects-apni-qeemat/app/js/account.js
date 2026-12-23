@@ -101,15 +101,15 @@ function bindJoin() {
 function buyerView() {
   const l = db.orders.filter(o => o.buyerId === me()), n = s => l.filter(o => o.status === s).length;
   return `${head(t('hello', { n: say(session.user.name) }), t('buyerP'), accountButtons())}<section class="wrap page">
-  <div class="sums">${['new', 'accepted', 'done'].map(s => `<div><span>${t('n_' + s)}</span><b class="n">${n(s)}</b></div>`).join('')}</div>
+  <div class="sums four">${STEPS.map(s => `<div><span>${t('n_' + s)}</span><b class="n">${n(s)}</b></div>`).join('')}</div>
   <div class="between dash"><h2>${t('myOrders')}</h2><a class="btn sm" href="#/shop">${t('browse')}</a></div>
   ${l.length ? `<div class="list">${l.map(buyerOrder).join('')}</div>` : `<p class="empty-note">${t('noBuys')}</p>`}
   <div class="between dash"><h2>${t('shops')}</h2><a class="btn ghost sm" href="#/shops">${t('allShops')}</a></div><div class="shops">${allShops().filter(s => s.goods.length).slice(0, 3).map(shopCard).join('')}</div></section>`;
 }
 function buyerOrder(o) {
-  const p = db.products.find(x => x.id === o.pid), s = sellerOf(o.sn ? o : p || o), k = db.khata.find(x => x.id === 'K' + o.id), paid = k ? paidOf(k) : 0;
-  return `<article class="item"><div class="between"><h2>${say(o.title)}</h2><span class="chip ${o.status}">${t('st_' + o.status)}</span></div>
+  const p = db.products.find(x => x.id === o.pid), s = sellerOf(o.sn ? o : p || o);
+  return `<article class="item"><div class="between"><h2>${say(o.title)}</h2><span class="chip ${o.status}">${t(stateKey('st_', o))}</span></div>
   <p class="muted small">${say(s.name)}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${t('code')}: <bdi class="n">${esc(o.id)}</bdi></p>${stepsHTML(o)}
-  <ul class="facts"><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li>${k ? `<li><span>${t('youPaid')}</span><b>${rs(paid)}</b></li><li><span>${t('youOwe')}</span><b>${rs(o.total - paid)}</b></li>` : ''}</ul>
+  <ul class="facts"><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li>${shipFacts(o)}${payFacts(o)}</ul>
   ${o.status === 'new' ? `<button class="btn ghost sm" data-act="send-order" data-id="${esc(o.id)}">${t('toMaker')}</button>` : ''}</article>`;
 }
