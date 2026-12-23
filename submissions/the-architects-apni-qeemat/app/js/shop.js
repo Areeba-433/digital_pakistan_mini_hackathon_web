@@ -29,7 +29,7 @@ function productView(p) {
   // If she priced below her full rate, show what is really left for labour
   const left = Math.max(0, p.price - p.mat - p.extra), labour = Math.min(left, p.hours * p.rate), s = SELLERS[p.seller];
   return `<section class="wrap page"><a class="backl" href="#/shop">${t('back')}</a><div class="prod">
-    <div class="pic big-pic">${art(p)}</div>
+    <div><div class="pic big-pic">${art(p)}</div>${photoCredit(p)}</div>
     <div><h1>${say(p.title)}</h1><p class="muted">${say(s.name)}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${t(p.craft)}</p><p class="pp">${rs(p.price)}</p><p class="muted">${t('days', { n: p.days })}</p>
       <div class="tag plain"><p class="lead">${t('where')}</p>${bar([[t('matCost'), p.mat, 'm'], [t('extraS'), p.extra, 'x'], [t('work', { h: h1(p.hours) }), labour, 'l'], [t('profit'), left - labour, 'p']])}<p class="count">${t('maker', { p: Math.round(left / p.price * 100) })}</p></div>
       <p class="safe">${icon('lock')}<span>${t('privacy')}</span></p></div></div>

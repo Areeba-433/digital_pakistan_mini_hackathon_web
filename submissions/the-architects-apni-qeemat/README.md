@@ -54,11 +54,18 @@ The app opens in Urdu. Press **English** at the top to switch.
 
 **Good to know:** this is a prototype with no server. Data is saved in each browser, and links carry a product, order or reply to another phone. A shared link shows a drawing instead of the maker's own photo. An order link contains the buyer's contact, so it should go only to the maker. The demo login keeps the screens separate but is not real security. The next step is a shared online database with proper accounts.
 
-**Built for slow internet:** the whole app is about 300 KB, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
+**Built for slow internet:** the whole app is about 470 KB, including photos, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
 
 ## Credits
 - Plain HTML, CSS and JavaScript, with no libraries.
 - Fonts: [Bricolage Grotesque](https://github.com/ateliertriay/bricolage) and [Noto Nastaliq Urdu](https://github.com/notofonts/nastaliq), both under the SIL Open Font License (copies in `app/fonts`).
-- Icons and product drawings were made for this project in code.
+- Sample product photos come from Wikimedia Commons. We cropped them and made them smaller; the cropped versions keep the same licences:
+  - Embroidered suit: [Josephine Powell, Wereldmuseum](https://commons.wikimedia.org/wiki/File:Collectie_NMvWereldculturen,_TM-3500-9,_Wit_geborduurd_vrouwenhemd._Josephine_Powell_Collection,_voor_1965.jpg), CC BY 4.0
+  - Phulkari dupatta: [Chiswick Chap](https://commons.wikimedia.org/wiki/File:A_Phulkari_with_traditional_flower_pattern_on_unworked_background.jpg), CC BY-SA 4.0
+  - Cushion cover: [Thilagalakshmi](https://commons.wikimedia.org/wiki/File:CUSHON_COVER-EMBROIDERY.JPG), CC BY-SA 4.0
+  - Plain suit: [Pakwaseb](https://commons.wikimedia.org/wiki/File:Saraiki_Kurta.jpg), CC BY-SA 3.0
+  - Sindhi dupatta: [Jainamishra, Wovensouls Collection](https://commons.wikimedia.org/wiki/File:Traditional_Sindh_Shawl_courtesy_the_Wovensouls_Collection,_Singapore.jpg), CC BY-SA 4.0
+- The photos are only examples. The photographers and museums have no link to this project, and the pieces shown are not for sale.
+- Icons, the bag drawing and the drawings for new products were made for this project in code.
 - All shops, people and orders are made up. We use no quotes from the Quaid.
 - AI use: Claude helped with brainstorming, visual design, code, testing and text. The app has no AI in it.

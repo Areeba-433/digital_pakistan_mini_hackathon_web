@@ -46,7 +46,7 @@ const seed = () => ({
     { id: 'p3', seller: 'zari', title: b('شیشے والا کشن کور', 'Mirror-work cushion cover'), craft: 'mirror', shape: 'cushion', pal: 2, mat: 250, extra: 50, hours: 4, rate: 150, price: 1000, days: 4 },
     { id: 'p4', seller: 'saima', title: b('سادہ سلا ہوا سوٹ', 'Plain stitched suit'), craft: 'stitching', shape: 'suit', pal: 3, mat: 150, extra: 50, hours: 5, rate: 150, price: 1050, days: 3 },
     { id: 'p5', seller: 'zari', title: b('کڑھائی والا بیگ', 'Embroidered bag'), craft: 'embroidery', shape: 'bag', pal: 4, mat: 300, extra: 50, hours: 5, rate: 150, price: 1250, days: 5 },
-    { id: 'p6', seller: 'noor', title: b('شیشے والا دوپٹہ', 'Mirror-work dupatta'), craft: 'mirror', shape: 'dupatta', pal: 5, mat: 700, extra: 80, hours: 8, rate: 160, price: 2250, days: 6 }
+    { id: 'p6', seller: 'noor', title: b('سندھی کڑھائی دوپٹہ', 'Sindhi embroidered dupatta'), craft: 'embroidery', shape: 'dupatta', pal: 5, mat: 700, extra: 80, hours: 8, rate: 160, price: 2250, days: 6 }
   ],
   orders: [{ id: 'DEMO1', pid: 'p1', title: b('پھول کڑھائی سوٹ', 'Phool embroidered suit'), seller: 'saima', buyer: b('حنا (فرضی)', 'Hina (made up)'), contact: 'hina@example.com', size: 'M', qty: 1, by: day(12), note: b('گلا سادہ رکھیں', 'Keep the neckline plain'), status: 'new', total: 2800, mat: 1000, hours: 10 }],
   khata: [
@@ -83,7 +83,17 @@ const head = (h, p, extra = '') => `<header class="band">${phulkari()}<div class
 
 // Product drawings, made in code so the pages stay tiny
 const PAL = [['#e9d9c3', '#8f1d3f', '#e3a72f', '#1f6b4c'], ['#f0d3cf', '#c23b22', '#f2b632', '#7a1f4d'], ['#cfdfe2', '#17486b', '#e8edf0', '#d8602e'], ['#dfe5d3', '#3d6b57', '#f3efe0', '#22483a'], ['#eadcf0', '#4c2a63', '#e2b04a', '#d4527a'], ['#f3dfb8', '#12514b', '#eef3f2', '#e0912f']];
+// Real sample photos from Wikimedia Commons, cropped and made smaller: [photographer, licence, source page]
+const PHOTO = {
+  p1: ['Josephine Powell, Wereldmuseum', 'CC BY 4.0', 'Collectie_NMvWereldculturen,_TM-3500-9,_Wit_geborduurd_vrouwenhemd._Josephine_Powell_Collection,_voor_1965.jpg'],
+  p2: ['Chiswick Chap', 'CC BY-SA 4.0', 'A_Phulkari_with_traditional_flower_pattern_on_unworked_background.jpg'],
+  p3: ['Thilagalakshmi', 'CC BY-SA 4.0', 'CUSHON_COVER-EMBROIDERY.JPG'],
+  p4: ['Pakwaseb', 'CC BY-SA 3.0', 'Saraiki_Kurta.jpg'],
+  p6: ['Jainamishra, Wovensouls Collection', 'CC BY-SA 4.0', 'Traditional_Sindh_Shawl_courtesy_the_Wovensouls_Collection,_Singapore.jpg']
+};
+const photoCredit = p => { const c = !p.photo && Object.hasOwn(PHOTO, p.id) && PHOTO[p.id]; return c ? `<p class="credit">${t('sample')} <a href="https://commons.wikimedia.org/wiki/File:${encodeURI(c[2])}" target="_blank" rel="noopener"><bdi>${c[0]}</bdi></a> · <a href="https://creativecommons.org/licenses/${c[1].slice(3).toLowerCase().replace(' ', '/')}/" target="_blank" rel="noopener license"><bdi>${c[1]}</bdi></a></p>` : ''; };
 function art(p) {
+  if (!p.photo && Object.hasOwn(PHOTO, p.id)) return `<img src="img/${p.id}.webp" alt="${esc(tx(p.title))}" loading="lazy" width="500" height="500">`;
   if (p.photo) return `<img src="${esc(p.photo)}" alt="${esc(tx(p.title))}" loading="lazy">`;
   const [bg, a, c, d] = PAL[p.pal || 0], id = 'a' + esc(p.id), plain = p.craft === 'stitching';
   const motif = p.craft === 'mirror'

@@ -38,6 +38,7 @@ const T = {
   track:['میرا آرڈر کہاں ہے؟','Track my order'], back:['دکان پر واپس','Back to shop'],
   where:['آپ کے پیسے کہاں جاتے ہیں','Where your money goes'], work:['محنت: {h} گھنٹے','Labour: {h} hours'], maker:['بنانے والی کو {p}٪ ملتا ہے، باقی سامان اور خرچ ہے۔ ہمارا کمیشن: 0','{p}% goes to the maker; the rest is materials and costs. Our commission: 0'],
   days:['تقریباً {n} دن میں تیار','Ready in about {n} days'], privacy:['حفاظت کے لیے بنانے والی کا فون نمبر اور پتہ نہیں دکھایا جاتا۔','For her safety, the maker’s phone number and address are never shown.'],
+  sample:['نمونے کی تصویر:','Sample photo:'],
   orderNow:['آرڈر کریں','Order now'],
   orderH:['آرڈر کی درخواست بھیجیں','Send an order request'], name:['آپ کا نام','Your name'], contact:['رابطہ (صرف بنانے والی دیکھے گی)','Contact (only the maker sees this)'], size:['سائز','Size'], qty:['تعداد','Quantity'], by:['کب تک چاہیے؟','Needed by'], note:['کوئی خاص بات؟ (اختیاری)','Anything special? (optional)'], custom:['اپنا ناپ','Custom'],
   send:['آرڈر بھیجیں','Send order'], total:['کل','Total'], cod:['ادائیگی بنانے والی سے طے ہوگی۔ یہاں کوئی رقم نہیں لی جاتی۔','You agree payment with the maker. No money is taken here.'],
