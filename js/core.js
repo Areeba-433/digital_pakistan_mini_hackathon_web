@@ -194,6 +194,7 @@ const PHOTO = {
   p2: ['Chiswick Chap', 'CC BY-SA 4.0', 'A_Phulkari_with_traditional_flower_pattern_on_unworked_background.jpg'],
   p3: ['Thilagalakshmi', 'CC BY-SA 4.0', 'CUSHON_COVER-EMBROIDERY.JPG'],
   p4: ['Pakwaseb', 'CC BY-SA 3.0', 'Saraiki_Kurta.jpg'],
+  p5: null, // supplied by the team, see the README
   p6: ['Jainamishra, Wovensouls Collection', 'CC BY-SA 4.0', 'Traditional_Sindh_Shawl_courtesy_the_Wovensouls_Collection,_Singapore.jpg'],
   p7: ['siaosiao', 'CC BY-SA 2.0', 'Chinese_Clay_Pots.jpg'],
   p8: ['Neek-Theri', 'CC BY-SA 4.0', 'Blue_Pottery_painted_object.jpg'],
