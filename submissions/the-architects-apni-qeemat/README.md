@@ -46,10 +46,10 @@ The app opens in Urdu. Press **English** at the top to switch.
 2. Press **Ask for a better price** to see the Urdu reply. The app never sends it for you.
 3. **Fair price:** change the hours, rate and profit, then press **List it at this price** and log in or register as a business owner.
 4. In the product form, type a very low price to see the warning. Choose **Something else** to type your own item and craft.
-5. **Shop:** filter by craft, such as Utensils or Handicrafts. Then open "Phool embroidered suit" and send an order. Keep the code you get.
-6. Log in as `saima`. **My work → Orders:** accept the order and enter an advance.
-7. **My work → Khata:** the order is already there. Add a payment and see the balance change.
-8. **Shop → Track my order:** enter the code to see the maker's answer on a Sent, Accepted, Completed timeline. Or register as a buyer before ordering, and the order appears in **My orders** by itself.
+5. **Shop:** search for a product, shop or city, in Urdu or English, or filter by craft. Switch between **Products** and **Shops**, and open a shop to see everything it sells. Then open "Phool embroidered suit", choose your city and courier, rider or pickup, and send an order. Keep the code you get.
+6. Log in as `saima`. **My work → Orders:** accept the order, enter the delivery charge and an advance. A message for the buyer opens. Then press **Mark as sent** and add a tracking number, and later **Mark complete**.
+7. **My work → Khata:** the order is already there, with the delivery charge kept apart from her pay per hour. Add a payment and see the balance change.
+8. **Shop → Track my order:** enter the code to see the maker's answer on an Ordered, Accepted, On its way, Completed timeline, with the delivery charge and tracking number. Or register as a buyer before ordering, and the order appears in **My orders** by itself.
 
 **Reset demo** at the bottom of the page restores the sample data.
 
@@ -59,7 +59,7 @@ The app opens in Urdu. Press **English** at the top to switch.
 3. Maker's phone: open that link, log in and press **Add to my orders**. Accept it, then press **Tell the buyer**.
 4. Buyer's phone: open the reply link to see the new status.
 
-**Good to know:** this is a prototype with no server. Data is saved in each browser, and links carry a product, order or reply to another phone. A shared link shows a drawing instead of the maker's own photo. An order link contains the buyer's contact, so it should go only to the maker. Accounts are also saved only in that browser. The next step is a shared online database with proper accounts.
+**Good to know:** this is a prototype with no server. Data is saved in each browser, and links carry a product, order or reply to another phone. A shared link shows a drawing instead of the maker's own photo. An order link contains the buyer's contact and city, so it should go only to the maker. The shop list shows the sample shops and the owners registered in the same browser. We do not deliver: the maker books a courier or rider herself, or agrees a safe public place, and the buyer sends the full address in their private chat. Accounts are also saved only in that browser. The next step is a shared online database with proper accounts.
 
 **Security, made for shared phones:**
 - Five wrong PINs lock that account for one minute, even after a reload.
@@ -70,7 +70,7 @@ The app opens in Urdu. Press **English** at the top to switch.
 
 **Limits:** without a server, someone who can open the browser's developer tools can still read or change the saved data, and a 4-digit PIN is short. Please do not use an important PIN.
 
-**Built for slow internet:** the whole app is about 610 KB, including photos, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
+**Built for slow internet:** the whole app is about 630 KB, including photos, has no outside requests and works offline after the first visit when hosted. Photos are shrunk before saving.
 
 ## Credits
 - Plain HTML, CSS and JavaScript, with no libraries.
