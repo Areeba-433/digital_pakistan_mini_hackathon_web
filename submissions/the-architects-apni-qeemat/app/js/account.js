@@ -1,0 +1,61 @@
+// Registration, login and the buyer's dashboard
+const roleCards = () => `<div class="roles">${[['maker', 'price'], ['buyer', 'shop']].map(([r, i]) => `<a class="role" href="#/join/${r}"><span>${icon(i)}</span><b>${t('role_' + r)}</b><small>${t('role_' + r + 'T')}</small><em>${t('join')}</em></a>`).join('')}</div>`;
+const userField = v => field('user', 'user', { type: 'text', len: 12, v, attr: 'dir="ltr" autocomplete="username" autocapitalize="none" spellcheck="false"' });
+const pinField = (name, label, auto) => field(name, label, { type: 'password', len: 4, attr: `dir="ltr" inputmode="numeric" autocomplete="${auto}"` });
+// Urdu keyboards type ۱۲۳۴, so turn those into 1234
+const digits = s => String(s).trim().replace(/[۰-۹]/g, d => d.charCodeAt(0) - 1776).replace(/[٠-٩]/g, d => d.charCodeAt(0) - 1632);
+
+const loginView = () => `${head(t('loginH'), t('loginP'))}<section class="wrap page"><div class="check">
+  <form id="login" class="card" novalidate>${userField('')}${pinField('pin', 'pin', 'current-password')}<p class="err" id="lerr" role="alert"></p><button class="btn full">${t('login')}</button>
+  <p class="hint">${t('demoH')}</p><div class="row"><button type="button" class="btn ghost sm" data-demo="saima">${t('demoMaker')}</button><button type="button" class="btn ghost sm" data-demo="hina">${t('demoBuyer')}</button></div></form>
+  <div class="fresh"><h2>${t('newHere')}</h2>${roleCards()}<p class="safe">${icon('lock')}<span>${t('shared')}</span></p></div></div></section>`;
+function bindLogin() {
+  const f = $('#login');
+  for (const d of f.querySelectorAll('[data-demo]')) d.onclick = () => { f.user.value = d.dataset.demo; f.pin.value = '1234'; };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const u = db.users.find(x => x.id === f.user.value.trim().toLowerCase());
+    if (!u || u.pin !== scramble(digits(f.pin.value), u.salt)) return $('#lerr').textContent = t('badLogin');
+    session.set(u.id); render();
+  };
+}
+
+let reg = {};
+const joinView = role => `${head(t('joinH'), t('joinP'))}<section class="wrap page narrow"><form id="join" class="card" novalidate>
+  <fieldset class="f"><legend>${t('iAm')}</legend><div class="seg">${['maker', 'buyer'].map(r => `<label><input type="radio" name="role" value="${r}" ${r === role ? 'checked' : ''}><span>${t('role_' + r)}</span></label>`).join('')}</div></fieldset>
+  ${field('full', role === 'maker' ? 'shopName' : 'name', { type: 'text', len: 40, v: reg.full })}
+  ${role === 'maker' ? pick('city', 'city', CITIES, reg.city) : field('contact', 'contact', { type: 'text', v: reg.contact })}
+  ${userField(reg.user)}<p class="muted small">${t('userHelp')}</p>
+  <div class="grid">${pinField('pin', 'pinNew', 'new-password')}${pinField('pin2', 'pinAgain', 'new-password')}</div>
+  <p class="err" id="jerr" role="alert"></p><button class="btn full">${t('join')}</button></form>
+  <p class="between small"><span>${t('haveAcc')} <a href="#/mine">${t('login')}</a></span></p><p class="safe">${icon('lock')}<span>${t('onlyHere')}</span></p></section>`;
+function bindJoin() {
+  const f = $('#join');
+  f.oninput = () => { reg = { ...reg, ...Object.fromEntries(new FormData(f)) }; delete reg.pin; delete reg.pin2; };
+  for (const r of f.querySelectorAll('[name=role]')) r.onchange = () => { $('#main').innerHTML = joinView(r.value); bindJoin(); $('#join [name=role]:checked').focus(); };
+  f.onsubmit = e => {
+    e.preventDefault();
+    const d = new FormData(f), v = k => String(d.get(k) || '').trim(), role = v('role'), id = v('user').toLowerCase(), pin = digits(v('pin'));
+    const bad = !v('full') || (role === 'buyer' && !v('contact')) ? 'fillAll' : !/^[a-z0-9]{3,12}$/.test(id) ? 'userBad' : db.users.some(u => u.id === id) || Object.hasOwn(SELLERS, id) ? 'userTaken' : !/^\d{4}$/.test(pin) ? 'pinBad' : pin !== digits(v('pin2')) ? 'pinDiff' : '';
+    if (bad) return $('#jerr').textContent = t(bad);
+    db.users.push(account(id, role, v('full'), pin, role === 'maker' ? { city: v('city') } : { contact: v('contact') }));
+    if (!save()) { db.users.pop(); return $('#jerr').textContent = t('full'); }
+    reg = {}; session.set(id); toast('welcome'); go('#/mine');
+  };
+}
+
+// The buyer sees only their own orders
+function buyerView() {
+  const l = db.orders.filter(o => o.buyerId === me()), n = s => l.filter(o => o.status === s).length;
+  return `${head(t('hello', { n: say(session.user.name) }), t('buyerP'), `<button class="btn ghost sm" id="out">${t('logout')}</button>`)}<section class="wrap page">
+  <div class="sums">${['new', 'accepted', 'done'].map(s => `<div><span>${t('n_' + s)}</span><b class="n">${n(s)}</b></div>`).join('')}</div>
+  <div class="between dash"><h2>${t('myOrders')}</h2><a class="btn sm" href="#/shop">${t('browse')}</a></div>
+  ${l.length ? `<div class="list">${l.map(buyerOrder).join('')}</div>` : `<p class="empty-note">${t('noBuys')}</p>`}</section>`;
+}
+function buyerOrder(o) {
+  const p = db.products.find(x => x.id === o.pid), s = sellerOf(o.sn ? o : p || o), k = db.khata.find(x => x.id === 'K' + o.id), paid = k ? paidOf(k) : 0;
+  return `<article class="item"><div class="between"><h2>${say(o.title)}</h2><span class="chip ${o.status}">${t('st_' + o.status)}</span></div>
+  <p class="muted small">${say(s.name)}${lang === 'ur' ? '،' : ','} ${t(s.city)} · ${t('code')}: <bdi class="n">${esc(o.id)}</bdi></p>${stepsHTML(o)}
+  <ul class="facts"><li><span>${t('size')}</span><b>${sizeText(o.size)}</b></li><li><span>${t('qty')}</span><b class="n">${o.qty}</b></li><li><span>${t('by')}</span><b>${showDate(o.by)}</b></li><li><span>${t('total')}</span><b>${rs(o.total)}</b></li>${k ? `<li><span>${t('youPaid')}</span><b>${rs(paid)}</b></li><li><span>${t('youOwe')}</span><b>${rs(o.total - paid)}</b></li>` : ''}</ul>
+  ${o.status === 'new' ? `<button class="btn ghost sm" data-act="send-order" data-id="${esc(o.id)}">${t('toMaker')}</button>` : ''}</article>`;
+}

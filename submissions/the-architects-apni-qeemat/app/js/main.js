@@ -3,17 +3,18 @@ const go = h => { location.hash === h ? render() : location.hash = h; };
 function chrome(page) {
   document.documentElement.lang = lang; document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
   document.title = lang === 'ur' ? 'اپنی قیمت · Apni Qeemat' : 'Apni Qeemat · اپنی قیمت';
-  const links = [['', 'navCheck', 'check'], ['price', 'navPrice', 'price'], ['shop', 'navShop', 'shop'], ['mine', 'navMine', 'mine']];
+  // Each role gets its own menu
+  const links = session.buyer ? [['shop', 'navShop', 'shop'], ['track', 'navTrack', 'check'], ['mine', 'myOrders', 'mine']] : [['', 'navCheck', 'check'], ['price', 'navPrice', 'price'], ['shop', 'navShop', 'shop'], ['mine', session.on ? 'navMine' : 'login', 'mine']];
   const nav = ic => links.map(([p, k, i]) => `<a href="#/${p}" ${p === page ? 'aria-current="page"' : ''}>${ic ? icon(i) : ''}<span>${t(k)}</span></a>`).join('');
   $('#skip').textContent = t('skip');
-  $('#top').innerHTML = `<div class="wrap"><a class="brand" href="#/"><img src="icon.svg" alt="" width="34" height="34"><span>${t('brand')}</span></a><nav>${nav()}</nav><button class="lang" id="lang" lang="${lang === 'ur' ? 'en' : 'ur'}">${t('other')}</button></div>`;
+  $('#top').innerHTML = `<div class="wrap"><a class="brand" href="${session.buyer ? '#/shop' : '#/'}"><img src="icon.svg" alt="" width="34" height="34"><span>${t('brand')}</span></a><nav>${nav()}</nav><button class="lang" id="lang" lang="${lang === 'ur' ? 'en' : 'ur'}">${t('other')}</button></div>`;
   $('#tabs').innerHTML = nav(1);
   $('#foot').innerHTML = `<div class="wrap between"><p>${t('footP')}</p><button class="btn text sm" id="reset">${t('reset')}</button></div>`;
 }
-let last;
+let last, pending = null;
 function render() {
   const [page = '', a] = location.hash.replace(/^#\/?/, '').split('/').map(s => { try { return decodeURIComponent(s); } catch { return s; } });
-  const nav = { p: 'shop', s: 'shop', r: 'shop', track: 'shop', o: 'mine' }[page] ?? page, m = $('#main'), tab = ['orders', 'products', 'khata'].includes(a) ? a : 'orders';
+  const nav = { p: 'shop', s: 'shop', r: 'shop', track: session.buyer ? 'track' : 'shop', o: 'mine', join: 'mine' }[page] ?? page, m = $('#main'), tab = ['orders', 'products', 'khata'].includes(a) ? a : 'orders';
   if ($('#dlg').open) closeDlg();
   chrome(nav);
   if (page === 'price') { m.innerHTML = priceView(); bindPrice(); }
@@ -21,16 +22,17 @@ function render() {
   else if (page === 'p') { const p = db.products.find(x => x.id === a); m.innerHTML = productView(p); bindProduct(p); }
   else if (page === 's') { const p = sharedProduct(a || ''); m.innerHTML = productView(p); bindProduct(p); }
   else if (page === 'r') { m.innerHTML = receiveReply(a || ''); if ($('#track')) bindTrack(); }
-  else if (page === 'o') { if (session.on) m.innerHTML = incoming(a || ''); else { m.innerHTML = loginView(); bindLogin(); } }
+  else if (page === 'join' && !session.on) { m.innerHTML = joinView(a === 'buyer' ? 'buyer' : 'maker'); bindJoin(); }
+  else if (page === 'o') { if (session.on) m.innerHTML = session.maker ? incoming(a || '') : `<section class="wrap page narrow"><p class="empty-note">${t('makerOnly')}</p></section>`; else { m.innerHTML = loginView(); bindLogin(); } }
   else if (page === 'track') { m.innerHTML = trackView(a); bindTrack(); }
-  else if (page === 'mine') { if (session.on) { m.innerHTML = studioView(tab); $('#out').onclick = () => { session.set(false); go('#/'); }; } else { m.innerHTML = loginView(); bindLogin(); } }
+  else if (page === 'mine' || page === 'join') { if (session.on) { m.innerHTML = session.maker ? studioView(tab) : buyerView(); $('#out').onclick = () => { session.set(false); go('#/'); }; } else { m.innerHTML = loginView(); bindLogin(); } }
   else { m.innerHTML = homeView(); bindHome(); }
   if (last !== undefined && last !== location.hash && !(page === 'mine' && last.startsWith('#/mine'))) { scrollTo(0, 0); m.focus({ preventScroll: true }); }
   last = location.hash;
+  if (pending && page === 'mine' && session.on) { const f = pending; pending = null; session.maker ? f() : toast('makerOnly'); }
 }
 // Actions that change her shop need a login first; we return to the task afterwards
-let pending = null;
-const needLogin = fn => { if (session.on) return fn(); pending = fn; go('#/mine'); };
+const needLogin = fn => { if (session.maker) return fn(); if (session.on) return toast('makerOnly'); pending = fn; go('#/mine'); };
 const setOrder = (id, s, msg) => { db.orders.find(o => o.id === id).status = s; save(); toast(msg); render(); };
 const ACT = {
   ask: () => messageBox(askMessage()),
@@ -49,10 +51,9 @@ document.addEventListener('click', e => {
   else if (el.dataset.go) { closeDlg(); go(el.dataset.go); }
   else ACT[el.dataset.act](el.dataset.id);
 });
-document.addEventListener('submit', e => { if (e.target.id === 'login') setTimeout(() => { if (session.on && pending) { const f = pending; pending = null; f(); } }); });
 $('#dlg').addEventListener('click', e => { if (e.target.id === 'dlg') closeDlg(); });
-addEventListener('hashchange', () => { if (!location.hash.startsWith('#/mine')) pending = null; render(); });
+addEventListener('hashchange', () => { if (!/^#\/(mine|join)/.test(location.hash)) pending = null; render(); });
 // Another tab (for example the buyer's) changed the data
-addEventListener('storage', e => { if (e.key === KEY && !$('#dlg').open) { db = store.get(KEY, null) || seed(); if (location.hash.startsWith('#/mine') || location.hash.startsWith('#/track')) render(); } });
+addEventListener('storage', e => { if (e.key === KEY && !$('#dlg').open) { db = load(); if (location.hash.startsWith('#/mine') || location.hash.startsWith('#/track')) render(); } });
 render();
 if ('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(() => {});

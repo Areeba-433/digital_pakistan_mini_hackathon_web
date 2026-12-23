@@ -1,15 +1,12 @@
 // The maker's private area: orders, products and khata
 const paidOf = k => k.pays.reduce((a, p) => a + p.amt, 0);
-const loginView = () => `${head(t('loginH'), t('loginP'))}<section class="wrap page narrow"><form id="login" class="card">${field('user', 'user', { type: 'text', attr: 'dir="ltr" autocomplete="username" autocapitalize="none"' })}${field('pin', 'pin', { type: 'password', len: 4, attr: 'dir="ltr" inputmode="numeric" autocomplete="off"' })}<p class="err" id="lerr" role="alert"></p><button class="btn full">${t('login')}</button><button type="button" class="btn text full" id="demo">${t('demoFill')}</button></form><p class="safe">${icon('lock')}<span>${t('shared')}</span></p></section>`;
-function bindLogin() {
-  const f = $('#login');
-  $('#demo').onclick = () => { f.user.value = 'saima'; f.pin.value = '1234'; };
-  f.onsubmit = e => { e.preventDefault(); if (f.user.value.trim().toLowerCase() === 'saima' && f.pin.value === '1234') { session.set(true); render(); } else $('#lerr').textContent = t('badLogin'); };
-}
-const mineOrders = () => db.orders.filter(o => o.seller === 'saima');
+const me = () => session.user?.id;
+const mineOrders = () => db.orders.filter(o => o.seller === me());
+// Entries saved before accounts existed belong to the demo maker
+const mineKhata = () => db.khata.filter(k => (k.owner || 'saima') === me());
 function studioView(tab = 'orders') {
   const fresh = mineOrders().filter(o => o.status === 'new').length;
-  return `${head(t('hello'), '', `<button class="btn ghost sm" id="out">${t('logout')}</button>`)}<section class="wrap page">
+  return `${head(t('hello', { n: say(session.user.name) }), '', `<button class="btn ghost sm" id="out">${t('logout')}</button>`)}<section class="wrap page">
   <nav class="sub">${['orders', 'products', 'khata'].map(k => `<a href="#/mine/${k}" ${k === tab ? 'aria-current="page"' : ''}>${t(k)}${k === 'orders' && fresh ? ` <em class="n">${fresh}</em>` : ''}</a>`).join('')}</nav>
   ${{ orders: ordersHTML, products: productsHTML, khata: khataHTML }[tab]()}</section>`;
 }
@@ -17,9 +14,10 @@ function studioView(tab = 'orders') {
 function incoming(code) {
   const x = unpack(code), id = safeId(x?.i), known = db.orders.find(o => o.id === id);
   if (!x || !id || !num(x.q) || !num(x.h) || !/^\d{4}-\d\d-\d\d$/.test(x.d)) return `<section class="wrap page narrow"><p class="empty-note">${t('badLink')}</p></section>`;
+  if (x.s && safeId(x.s) !== me()) return `<section class="wrap page narrow"><p class="empty-note">${t('otherShop')}</p></section>`;
   // Use her own saved price and hours when we know the product, not the numbers in the link
   const p = db.products.find(p => p.id === x.p), q = Math.max(1, Math.round(num(x.q)));
-  const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: 'saima', buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, ['M', 'S', 'L', 'XL', 'custom']), qty: q, by: x.d, note: cut(x.n, 140), status: 'new', total: p ? p.price * q : num(x.a), mat: p ? (p.mat + p.extra) * q : num(x.m), hours: p ? p.hours * q : num(x.h) };
+  const o = { id, pid: safeId(x.p), title: p ? p.title : cut(x.t, 60), seller: me(), buyer: cut(x.b, 40), contact: cut(x.c, 60), size: oneOf(x.z, ['M', 'S', 'L', 'XL', 'custom']), qty: q, by: x.d, note: cut(x.n, 140), status: 'new', total: p ? p.price * q : num(x.a), mat: p ? (p.mat + p.extra) * q : num(x.m), hours: p ? p.hours * q : num(x.h) };
   incoming.order = o;
   return `${head(t('newOrder'))}<section class="wrap page narrow"><div class="tag plain"><h2>${say(o.title)}</h2>${orderFacts(o)}${tx(o.note) ? `<p class="small">${say(o.note)}</p>` : ''}</div>
   ${known ? `<p class="ok">${t('have')}</p><a class="btn full" href="#/mine/orders">${t('orders')}</a>` : `<button class="btn full" data-act="import">${t('addOrder')}</button>`}</section>`;
@@ -48,11 +46,11 @@ function acceptOrder(id) {
   $('#acc', d).onsubmit = e => {
     e.preventDefault(); const adv = num(e.target.adv.value);
     o.status = 'accepted';
-    db.khata.unshift({ id: 'K' + o.id, kind: 'buyer', who: o.buyer, item: o.title, total: o.total, mat: o.mat, hours: o.hours, due: o.by, pays: adv ? [{ amt: adv, on: day() }] : [] });
+    db.khata.unshift({ id: 'K' + o.id, owner: o.seller, kind: 'buyer', who: o.buyer, item: o.title, total: o.total, mat: o.mat, hours: o.hours, due: o.by, pays: adv ? [{ amt: adv, on: day() }] : [] });
     save(); closeDlg(); toast('accepted'); go('#/mine/khata');
   };
 }
-const productsHTML = () => { const l = db.products.filter(p => p.seller === 'saima'); return `<button class="btn" data-act="add">${icon('plus')}${t('addP')}</button>${l.length ? `<div class="list">${l.map(p => `<article class="item pi"><span class="pic">${art(p)}</span><div><h2>${say(p.title)}</h2><p><b>${rs(p.price)}</b></p><p class="muted small">${rs(realHourly(p.price, p))} ${t('perHour')}</p></div><div class="row"><button class="btn sm" data-act="share" data-id="${p.id}">${t('share')}</button><button class="btn ghost sm" data-act="edit" data-id="${p.id}">${t('edit')}</button><button class="btn text sm" data-act="del" data-id="${p.id}">${t('del')}</button></div></article>`).join('')}</div>` : `<p class="empty-note">${t('noProducts')}</p>`}`; };
+const productsHTML = () => { const l = db.products.filter(p => p.seller === me()); return `<button class="btn" data-act="add">${icon('plus')}${t('addP')}</button>${l.length ? `<div class="list">${l.map(p => `<article class="item pi"><span class="pic">${art(p)}</span><div><h2>${say(p.title)}</h2><p><b>${rs(p.price)}</b></p><p class="muted small">${rs(realHourly(p.price, p))} ${t('perHour')}</p></div><div class="row"><button class="btn sm" data-act="share" data-id="${p.id}">${t('share')}</button><button class="btn ghost sm" data-act="edit" data-id="${p.id}">${t('edit')}</button><button class="btn text sm" data-act="del" data-id="${p.id}">${t('del')}</button></div></article>`).join('')}</div>` : `<p class="empty-note">${t('noProducts')}</p>`}`; };
 
 function productForm(p, isNew) {
   let photo = p.photo;
@@ -85,7 +83,7 @@ function shrink(file) {
   });
 }
 function newProduct(price) {
-  const p = { id: 'p' + uid(), seller: 'saima', title: t(calc.item), craft: 'embroidery', shape: calc.item, pal: (db.products.length + 4) % PAL.length, mat: calcMat(), extra: calc.extra, hours: calc.hours || 1, rate: calc.rate || 150, days: 7 };
+  const p = { id: 'p' + uid(), seller: me(), title: t(calc.item), craft: 'embroidery', shape: calc.item, pal: (db.products.length + 4) % PAL.length, mat: calcMat(), extra: calc.extra, hours: calc.hours || 1, rate: calc.rate || 150, days: 7 };
   if (price === 'fair') p.mat = calc.mat;
   p.price = price === 'fair' ? priceParts().total : Math.ceil(fairMin(p) / 10) * 10;
   productForm(p, true);
@@ -94,9 +92,10 @@ function newProduct(price) {
 // Late money first, then money still owed, then settled accounts
 const khataRank = k => k.total <= paidOf(k) ? 2 : k.due < day() ? 0 : 1;
 function khataHTML() {
-  const got = db.khata.reduce((a, k) => a + paidOf(k), 0), owed = db.khata.reduce((a, k) => a + k.total - paidOf(k), 0), hrs = db.khata.reduce((a, k) => a + k.hours, 0), net = db.khata.reduce((a, k) => a + k.total - k.mat, 0);
+  const all = mineKhata();
+  const got = all.reduce((a, k) => a + paidOf(k), 0), owed = all.reduce((a, k) => a + k.total - paidOf(k), 0), hrs = all.reduce((a, k) => a + k.hours, 0), net = all.reduce((a, k) => a + k.total - k.mat, 0);
   return `<div class="sums"><div><span>${t('got')}</span><b>${rs(got)}</b></div><div class="${owed ? 'due' : ''}"><span>${t('owed')}</span><b>${rs(owed)}</b></div><div><span>${t('realRate')}</span><b>${rs(hrs ? net / hrs : 0)}</b></div></div>
-  ${db.khata.length ? `<div class="list">${[...db.khata].sort((a, b) => khataRank(a) - khataRank(b)).map(k => { const p = paidOf(k), left = k.total - p, late = left > 0 && k.due < day(); return `<article class="item ${late ? 'late' : ''}"><div class="between"><h2>${say(k.who)}</h2><span class="chip ${left <= 0 ? 'done' : late ? 'declined' : 'accepted'}">${left <= 0 ? t('clear') : late ? t('late') : t('due') + ' ' + showDate(k.due)}</span></div>
+  ${all.length ? `<div class="list">${[...all].sort((a, b) => khataRank(a) - khataRank(b)).map(k => { const p = paidOf(k), left = k.total - p, late = left > 0 && k.due < day(); return `<article class="item ${late ? 'late' : ''}"><div class="between"><h2>${say(k.who)}</h2><span class="chip ${left <= 0 ? 'done' : late ? 'declined' : 'accepted'}">${left <= 0 ? t('clear') : late ? t('late') : t('due') + ' ' + showDate(k.due)}</span></div>
     <p class="muted small">${t(k.kind)} · ${say(k.item)} · ${rs(k.hours ? (k.total - k.mat) / k.hours : 0)} ${t('perHour')}</p>
     <div class="prog" aria-hidden="true"><i style="width:${Math.min(100, p / k.total * 100)}%"></i></div><p class="small">${t('of', { a: rs(k.total), b: rs(p) })}</p>
     ${left > 0 ? `<div class="between"><b class="left">${t('owed')}: ${rs(left)}</b><div class="row"><button class="btn sm" data-act="pay" data-id="${k.id}">${t('addPay')}</button><button class="btn ghost sm" data-act="remind" data-id="${k.id}">${t('remind')}</button></div></div>` : ''}</article>`; }).join('')}</div>` : `<p class="empty-note">${t('noKhata')}</p>`}`;

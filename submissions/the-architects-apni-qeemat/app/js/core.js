@@ -39,7 +39,20 @@ const SELLERS = {
   noor: { name: b('نور دستکاری', 'Noor Dastkari'), city: 'Multan' },
   zari: { name: b('زری گھر', 'Zari Ghar'), city: 'Karachi' }
 };
+const CITIES = ['Lahore', 'Multan', 'Karachi', 'Islamabad', 'Faisalabad', 'Peshawar', 'Quetta'];
+// Accounts live only in this browser. The scrambled PIN keeps it out of plain sight; it is not real security.
+function scramble(pin, salt) {
+  let h = 2166136261;
+  for (let r = 0; r < 500; r++) for (const c of salt + pin) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0;
+  return h.toString(36);
+}
+const account = (id, role, name, pin, more) => { const salt = uid(); return { id, role, name, salt, pin: scramble(pin, salt), ...more }; };
+const demoUsers = () => [
+  account('saima', 'maker', SELLERS.saima.name, '1234', { city: 'Lahore' }),
+  account('hina', 'buyer', b('حنا (فرضی)', 'Hina (made up)'), '1234', { contact: 'hina@example.com' })
+];
 const seed = () => ({
+  users: demoUsers(),
   products: [
     { id: 'p1', seller: 'saima', title: b('پھول کڑھائی سوٹ', 'Phool embroidered suit'), craft: 'embroidery', shape: 'suit', pal: 0, mat: 900, extra: 100, hours: 10, rate: 150, price: 2800, days: 7 },
     { id: 'p2', seller: 'noor', title: b('پھلکاری دوپٹہ', 'Phulkari dupatta'), craft: 'embroidery', shape: 'dupatta', pal: 1, mat: 600, extra: 80, hours: 9, rate: 160, price: 2350, days: 6 },
@@ -48,21 +61,29 @@ const seed = () => ({
     { id: 'p5', seller: 'zari', title: b('کڑھائی والا بیگ', 'Embroidered bag'), craft: 'embroidery', shape: 'bag', pal: 4, mat: 300, extra: 50, hours: 5, rate: 150, price: 1250, days: 5 },
     { id: 'p6', seller: 'noor', title: b('سندھی کڑھائی دوپٹہ', 'Sindhi embroidered dupatta'), craft: 'embroidery', shape: 'dupatta', pal: 5, mat: 700, extra: 80, hours: 8, rate: 160, price: 2250, days: 6 }
   ],
-  orders: [{ id: 'DEMO1', pid: 'p1', title: b('پھول کڑھائی سوٹ', 'Phool embroidered suit'), seller: 'saima', buyer: b('حنا (فرضی)', 'Hina (made up)'), contact: 'hina@example.com', size: 'M', qty: 1, by: day(12), note: b('گلا سادہ رکھیں', 'Keep the neckline plain'), status: 'new', total: 2800, mat: 1000, hours: 10 }],
+  orders: [{ id: 'DEMO1', buyerId: 'hina', pid: 'p1', title: b('پھول کڑھائی سوٹ', 'Phool embroidered suit'), seller: 'saima', buyer: b('حنا (فرضی)', 'Hina (made up)'), contact: 'hina@example.com', size: 'M', qty: 1, by: day(12), note: b('گلا سادہ رکھیں', 'Keep the neckline plain'), status: 'new', total: 2800, mat: 1000, hours: 10 },
+    { id: 'DEMO2', buyerId: 'hina', pid: 'p2', title: b('پھلکاری دوپٹہ', 'Phulkari dupatta'), seller: 'noor', buyer: b('حنا (فرضی)', 'Hina (made up)'), contact: 'hina@example.com', size: 'M', qty: 1, by: day(8), note: '', status: 'accepted', total: 2350, mat: 680, hours: 9 }],
   khata: [
     { id: 'K1', kind: 'middleman', who: b('ٹھیکیدار (فرضی)', 'Contractor (made up)'), item: b('5 سوٹ', '5 suits'), total: 2500, mat: 0, hours: 40, due: day(-9), pays: [{ amt: 1000, on: day(-20) }] },
     { id: 'K2', kind: 'buyer', who: b('عائشہ (فرضی)', 'Ayesha (made up)'), item: b('سادہ سلا ہوا سوٹ', 'Plain stitched suit'), total: 1050, mat: 200, hours: 5, due: day(-3), pays: [{ amt: 1050, on: day(-3) }] }
   ]
 });
-let db = store.get(KEY, null) || seed();
+// Data saved before accounts existed gets the demo accounts added
+const load = () => { const d = store.get(KEY, null); if (!d) return seed(); if (!d.users) { d.users = demoUsers(); for (const o of d.orders) if (o.id === 'DEMO1') o.buyerId = 'hina'; } return d; };
+let db = load();
 const save = () => store.set(KEY, db);
 let calc = store.get(KEY + '-calc', { item: 'suit', offer: 500, hours: 8, own: true, mat: 200, rate: 150, extra: 0, profit: 10, touched: false });
 const saveCalc = () => store.set(KEY + '-calc', calc);
 // Login lasts only until the tab closes, because many women share a phone
 const session = {
-  get on() { try { return sessionStorage.getItem(KEY) === 'saima'; } catch { return this.mem; } },
-  set(v) { this.mem = v; try { v ? sessionStorage.setItem(KEY, 'saima') : sessionStorage.removeItem(KEY); } catch {} }
+  get user() { let id; try { id = sessionStorage.getItem(KEY); } catch { id = this.mem; } return db.users.find(u => u.id === id); },
+  get on() { return !!this.user; },
+  get maker() { return this.user?.role === 'maker'; },
+  get buyer() { return this.user?.role === 'buyer'; },
+  set(id) { this.mem = id; try { id ? sessionStorage.setItem(KEY, id) : sessionStorage.removeItem(KEY); } catch {} }
 };
+// The maker behind a product: from a shared link, a sample shop, or an account on this phone
+const sellerOf = p => p.sn ? { name: p.sn, city: p.sy } : SELLERS[p.seller] || db.users.find(u => u.id === p.seller && u.role === 'maker') || { name: b('بنانے والی', 'Maker'), city: 'Lahore' };
 
 // Icons: one stroke style
 const ICON = {

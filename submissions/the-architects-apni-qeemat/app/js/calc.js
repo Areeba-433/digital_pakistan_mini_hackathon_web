@@ -44,6 +44,7 @@ function homeView() {
       <div id="result" aria-live="polite">${resultHTML()}</div>
     </div></div><button class="mini" id="mini" type="button">${miniHTML()}</button></section>
   <section class="wrap why"><h2>${t('pathH')}</h2><ol class="path">${[['#/', 'check'], ['#/price', 'ask'], ['#/mine/products', 'tag'], ['#/mine/orders', 'yes'], ['#/mine/khata', 'mine']].map(([h, i], n) => `<li><a href="${h}"><span>${icon(i)}</span><b>${t('s' + (n + 1))}</b><small>${t('s' + (n + 1) + 't')}</small></a></li>`).join('')}</ol></section>
+  ${session.on ? '' : `<section class="wrap join"><h2>${t('joinH')}</h2>${roleCards()}</section>`}
   <section class="wrap"><div class="between"><h2>${t('fromShop')}</h2><a href="#/shop">${t('seeAll')}</a></div><div class="goods peek">${db.products.slice(0, 3).map(productCard).join('')}</div></section>
   <section class="creed"><div class="wrap"><h2>${t('whyH')}</h2><p class="muted">${t('whyP')}</p>
     <dl>${[1, 2, 3].map(i => `<div><dt>${t('w' + i)}</dt><dd>${t('w' + i + 't')}</dd></div>`).join('')}</dl></div></section>`;
@@ -72,7 +73,7 @@ function takeOffer() {
   const d = dialog(`<h2>${t('takeH')}</h2>${h < calc.rate ? `<p class="warn">${t('takeWarn', { x: rs(h) })}</p>` : ''}<form id="take">${field('who', 'whoName', { type: 'text' })}<div class="grid">${field('qty', 'pieces', { v: 1, min: 1, step: 1, max: 1000 })}${field('due', 'due', { type: 'date', v: day(14) })}</div><div class="row"><button class="btn">${t('save')}</button><button type="button" class="btn ghost" data-close>${t('close')}</button></div></form>`);
   $('#take', d).onsubmit = e => {
     e.preventDefault(); const f = e.target, q = num(f.qty.value);
-    db.khata.unshift({ id: uid(), kind: 'middleman', who: f.who.value.trim(), item: { ur: `${q} ${T[calc.item][0]}`, en: `${q} × ${T[calc.item][1]}` }, total: calc.offer * q, mat: calcMat() * q, hours: calc.hours * q, due: f.due.value, pays: [] });
+    db.khata.unshift({ id: uid(), owner: me(), kind: 'middleman', who: f.who.value.trim(), item: { ur: `${q} ${T[calc.item][0]}`, en: `${q} × ${T[calc.item][1]}` }, total: calc.offer * q, mat: calcMat() * q, hours: calc.hours * q, due: f.due.value, pays: [] });
     save(); closeDlg(); toast('saved'); go('#/mine/khata');
   };
 }
